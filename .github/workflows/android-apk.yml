@@ -40,10 +40,24 @@ jobs:
                   line = line.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
                   print(f"::warning title=Gradle diagnostics::{line[:1000]}")
           PY
+      - name: Report generated APK paths
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          outputs = Path("app/build/outputs")
+          apks = sorted(outputs.rglob("*.apk")) if outputs.exists() else []
+          if apks:
+              for apk in apks:
+                  print(f"::notice title=Generated APK::{apk.as_posix()}")
+          else:
+              print("::warning title=Generated APK::No APK found under app/build/outputs")
+          PY
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: GidAnaliz-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/**/*.apk
           if-no-files-found: error
           retention-days: 14
