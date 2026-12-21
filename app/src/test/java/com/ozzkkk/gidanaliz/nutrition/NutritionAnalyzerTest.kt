@@ -51,7 +51,7 @@ class NutritionAnalyzerTest {
         assertEquals(50, result.nutrients.single { it.id == NutrientId.PROTEIN }.referenceIntakePercent!!.toInt())
         assertEquals(50, result.nutrients.single { it.id == NutrientId.SALT }.referenceIntakePercent!!.toInt())
         assertEquals(7, result.reportedNutrientCount)
-        assertTrue(result.referenceNote.contains("kişiye özel"))
+        assertTrue(result.referenceNote.contains("Kişiye özel"))
     }
 
     @Test
