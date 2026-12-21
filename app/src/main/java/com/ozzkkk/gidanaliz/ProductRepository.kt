@@ -8,7 +8,7 @@ class ProductRepository {
         return try {
             val response = ProductApiClient.api.getProduct(barcode = barcode)
             val product = response.product
-            if (product == null || response.status != 1 || product.code != barcode) {
+            if (product == null || response.status?.lowercase() == "failure" || product.code != barcode) {
                 ProductLookupResult(barcode, null, ProductCategory.UNKNOWN, "Open Food Facts", "Bu barkodla doğrulanmış bir ürün kaydı bulunamadı.")
             } else {
                 ProductLookupResult(barcode, product, ProductClassifier.classify(response), "Open Food Facts")
