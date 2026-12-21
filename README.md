@@ -2,12 +2,13 @@
 
 Android için paketli gıda içerik ve besin analizi uygulaması.
 
-## Mevcut sürüm: 0.4.0
+## Mevcut sürüm: 0.5.0
 - CameraX ve ML Kit ile barkod tarama.
 - Open Food Facts API v3 üzerinden doğrulanmış barkod sorgusu.
 - Yalnızca gıda olduğu doğrulanmış ürünler gösterilir; gıda dışı veya türü belirsiz kayıtların ürün detayları listelenmez.
 - Room ile cihaz içi ürün önbelleği, tarama geçmişi ve favoriler. Hesap gerekmez; çevrimdışı önbellek kullanımı arayüzde belirtilir.
 - Yerel geçmiş ve favoriler yalnızca doğrulanmış gıda ürünlerini içerir.
+- Bildirilen besin değerleri, 100 g veya 100 ml başına yetişkin referans alımlarıyla yaklaşık olarak karşılaştırılır (AB 1169/2011, Ek XIII Bölüm B). Eksik/geçersiz değerler bilinmiyor olarak kalır; genel sağlık puanı veya kişisel öneri üretilmez.
 
 ## Teknoloji
 - Kotlin, Jetpack Compose, Material 3
@@ -17,7 +18,7 @@ Android için paketli gıda içerik ve besin analizi uygulaması.
 
 ## Sonraki aşamalar
 - GıdAnaliz'e ait ayrı Supabase projesiyle Türkiye ürün arşivi (henüz entegre değil).
-- Besin, katkı maddesi, alerjen ve NOVA analiz motoru.
+- Kaynağı ve belirsizliği açıkça gösteren katkı maddesi, alerjen ve NOVA yorumları; besin değerlendirmesinin kanıta dayalı kapsamını genişletme.
 - WorkManager tabanlı arka plan eşitleme.
 
 ## Derleme

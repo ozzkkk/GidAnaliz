@@ -61,8 +61,11 @@ import com.ozzkkk.gidanaliz.data.local.FoodProductEntity
 import com.ozzkkk.gidanaliz.data.local.GidAnalizDatabase
 import com.ozzkkk.gidanaliz.data.local.ScanHistoryWithProduct
 import com.ozzkkk.gidanaliz.data.local.toLookupResult
+import com.ozzkkk.gidanaliz.nutrition.NutritionAnalyzer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -305,7 +308,7 @@ private fun GidAnalizApp() {
                         }
 
                         Text(
-                            "İlk kurulum • 0.4.0",
+                            "İlk kurulum • 0.5.0",
                             modifier = Modifier.padding(top = 20.dp),
                             style = MaterialTheme.typography.labelMedium
                         )
@@ -543,26 +546,48 @@ private fun ProductResultCard(
         product.allergens?.takeIf { it.isNotBlank() }?.let {
             Text("Alerjen bilgisi: $it", modifier = Modifier.padding(top = 8.dp))
         } ?: Text("Alerjen bilgisi belirtilmemiş; bu, alerjen yok demek değildir.", modifier = Modifier.padding(top = 8.dp))
-        val nutrients = product.nutriments.orEmpty()
-        val nutrientLines = listOf(
-            "Enerji" to "energy-kcal_100g",
-            "Yağ" to "fat_100g",
-            "Doymuş yağ" to "saturated-fat_100g",
-            "Karbonhidrat" to "carbohydrates_100g",
-            "Şeker" to "sugars_100g",
-            "Protein" to "proteins_100g",
-            "Tuz" to "salt_100g"
+        val nutrition = NutritionAnalyzer.analyze(product.nutriments)
+        Text(
+            "Besin değerleri ve yetişkin referans karşılaştırması",
+            modifier = Modifier.padding(top = 12.dp),
+            style = MaterialTheme.typography.titleSmall
         )
-        val available = nutrientLines.mapNotNull { (label, key) ->
-            val value = nutrients[key]?.toString()?.toDoubleOrNull()
-            if (value != null) "$label: $value" else null
+        nutrition.nutrients.forEach { assessment ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(assessment.id.label, modifier = Modifier.weight(1f))
+                Text(
+                    assessment.amountPer100?.let {
+                        "${formatNutrientValue(it)} ${assessment.id.unit}"
+                    } ?: "Belirtilmemiş",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            if (assessment.amountPer100 == null) {
+                Text(
+                    "Kaynakta belirtilmemiş veya geçersiz; 0 kabul edilmedi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                assessment.referenceIntakePercent?.let { percent ->
+                    assessment.basis?.let { basis ->
+                        Text(
+                            "${basis.label} için yetişkin referans alımının yaklaşık %$percent’i",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
-        Text("Besin değerleri (100 g/ml)", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
-        if (available.isEmpty()) {
-            Text("Besin değerleri veri kaynağında bulunmuyor.", modifier = Modifier.padding(top = 4.dp))
-        } else {
-            available.forEach { Text(it, modifier = Modifier.padding(top = 3.dp)) }
-        }
+        Text(
+            nutrition.referenceNote,
+            modifier = Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodySmall
+        )
         Text(
             "Not: Ürün verileri topluluk katkılı kaynaktan gelir; eksik veya güncel olmayan alanlar olabilir.",
             modifier = Modifier.padding(top = 14.dp),
@@ -575,6 +600,11 @@ private fun ProductResultCard(
             Text(if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle")
         }
     }
+}
+
+private fun formatNutrientValue(value: Double): String {
+    val symbols = DecimalFormatSymbols.getInstance(Locale("tr", "TR"))
+    return DecimalFormat("0.##", symbols).format(value)
 }
 
 @Composable
