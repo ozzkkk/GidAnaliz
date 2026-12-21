@@ -22,14 +22,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,6 +77,18 @@ private fun GidAnalizApp() {
     }
     var permissionDenied by remember { mutableStateOf(false) }
     var scannedValue by remember { mutableStateOf<String?>(null) }
+    var lookupResult by remember { mutableStateOf<ProductLookupResult?>(null) }
+    var isSearching by remember { mutableStateOf(false) }
+
+    val repository = remember { ProductRepository() }
+
+    LaunchedEffect(scannedValue) {
+        val barcode = scannedValue ?: return@LaunchedEffect
+        isSearching = true
+        lookupResult = null
+        lookupResult = repository.findByBarcode(barcode)
+        isSearching = false
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -102,7 +118,7 @@ private fun GidAnalizApp() {
                 )
             } else {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -111,17 +127,13 @@ private fun GidAnalizApp() {
                         style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Text(
-                        "Ürünleri tanı, içeriklerini anla.",
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
+                    Text("Ürünleri tanı, içeriklerini anla.", modifier = Modifier.padding(top = 8.dp))
                     Button(
                         onClick = {
-                            if (cameraGranted) {
-                                showScanner = true
-                            } else {
-                                permissionLauncher.launch(Manifest.permission.CAMERA)
-                            }
+                            scannedValue = null
+                            lookupResult = null
+                            if (cameraGranted) showScanner = true
+                            else permissionLauncher.launch(Manifest.permission.CAMERA)
                         },
                         modifier = Modifier.padding(top = 24.dp)
                     ) {
@@ -134,28 +146,128 @@ private fun GidAnalizApp() {
                             color = MaterialTheme.colorScheme.error
                         )
                     }
-                    scannedValue?.let { value ->
+
+                    if (isSearching) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 28.dp)
-                                .background(Color.White, RoundedCornerShape(12.dp)).padding(16.dp)
+                            modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("Okunan kod", style = MaterialTheme.typography.titleMedium)
-                            Text(value, modifier = Modifier.padding(top = 6.dp))
-                            Text(
-                                "Kod okundu. Ürün bilgisi eşleştirme bir sonraki aşamada eklenecek.",
-                                modifier = Modifier.padding(top = 8.dp),
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            CircularProgressIndicator(color = Green)
+                            Text("Barkod aranıyor…", modifier = Modifier.padding(top = 12.dp))
                         }
                     }
+
+                    lookupResult?.let { result ->
+                        ProductResultCard(result)
+                    }
+
                     Text(
-                        "İlk kurulum • 0.2.0",
+                        "İlk kurulum • 0.3.0",
                         modifier = Modifier.padding(top = 20.dp),
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ProductResultCard(result: ProductLookupResult) {
+    val product = result.product
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 28.dp)
+            .background(Color.White, RoundedCornerShape(16.dp)).padding(18.dp)
+    ) {
+        Text("Ürün sorgulama sonucu", style = MaterialTheme.typography.titleLarge)
+        Text("Barkod: ${result.barcode}", modifier = Modifier.padding(top = 8.dp))
+        Text("Kaynak: ${result.source}", style = MaterialTheme.typography.bodySmall)
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (product == null) {
+            Text("Ürün bulunamadı", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
+            Text(
+                result.message ?: "Bu barkod için doğrulanmış ürün kaydı yok.",
+                modifier = Modifier.padding(top = 6.dp)
+            )
+            Text(
+                "Yanlış eşleşmeyi önlemek için benzer isimli başka bir ürün gösterilmedi.",
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall
+            )
+            return@Column
+        }
+
+        Text(
+            product.productName?.takeIf { it.isNotBlank() } ?: "Ürün adı veri kaynağında belirtilmemiş",
+            style = MaterialTheme.typography.titleMedium
+        )
+        product.brands?.takeIf { it.isNotBlank() }?.let {
+            Text("Marka: $it", modifier = Modifier.padding(top = 5.dp))
+        }
+        product.quantity?.takeIf { it.isNotBlank() }?.let {
+            Text("Miktar: $it", modifier = Modifier.padding(top = 3.dp))
+        }
+        Text(
+            "Kategori: ${result.category.displayName}",
+            modifier = Modifier.padding(top = 12.dp),
+            color = Green,
+            style = MaterialTheme.typography.titleSmall
+        )
+
+        when (result.category) {
+            ProductCategory.FOOD -> {
+                Text(
+                    "Gıda ürünü olarak sınıflandırıldı. İçerik ve besin değerlendirmesi için mevcut veri alanları aşağıda gösterilir; eksik bilgiler sıfır kabul edilmez.",
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                product.ingredientsText?.takeIf { it.isNotBlank() }?.let {
+                    Text("İçindekiler", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
+                    Text(it, modifier = Modifier.padding(top = 4.dp))
+                } ?: Text("İçindekiler bilgisi bulunmuyor.", modifier = Modifier.padding(top = 10.dp))
+                product.allergens?.takeIf { it.isNotBlank() }?.let {
+                    Text("Alerjen bilgisi: $it", modifier = Modifier.padding(top = 8.dp))
+                } ?: Text("Alerjen bilgisi belirtilmemiş; bu, alerjen yok demek değildir.", modifier = Modifier.padding(top = 8.dp))
+                val nutrients = product.nutriments.orEmpty()
+                val nutrientLines = listOf(
+                    "Enerji" to "energy-kcal_100g",
+                    "Yağ" to "fat_100g",
+                    "Doymuş yağ" to "saturated-fat_100g",
+                    "Karbonhidrat" to "carbohydrates_100g",
+                    "Şeker" to "sugars_100g",
+                    "Protein" to "proteins_100g",
+                    "Tuz" to "salt_100g"
+                )
+                val available = nutrientLines.mapNotNull { (label, key) ->
+                    val value = nutrients[key]?.toString()?.toDoubleOrNull()
+                    if (value != null) "$label: $value" else null
+                }
+                Text("Besin değerleri (100 g/ml)", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
+                if (available.isEmpty()) {
+                    Text("Besin değerleri veri kaynağında bulunmuyor.", modifier = Modifier.padding(top = 4.dp))
+                } else {
+                    available.forEach { Text(it, modifier = Modifier.padding(top = 3.dp)) }
+                }
+            }
+            ProductCategory.BEAUTY, ProductCategory.PET_FOOD, ProductCategory.OTHER -> {
+                Text(
+                    "Bu ürün gıda olarak sınıflandırılmadı. Gıda besin analizi uygulanmayacak.",
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            ProductCategory.UNKNOWN -> {
+                Text(
+                    "Ürün türü güvenilir biçimde doğrulanamadı. Yanlış analiz yapmamak için gıda değerlendirmesi başlatılmadı.",
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        }
+        Text(
+            "Not: Ürün verileri topluluk katkılı kaynaktan gelir; eksik veya güncel olmayan alanlar olabilir.",
+            modifier = Modifier.padding(top = 14.dp),
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }
 
@@ -202,10 +314,7 @@ private fun BarcodeScannerScreen(
                     if (mediaImage == null || handled.get()) {
                         imageProxy.close()
                     } else {
-                        val inputImage = InputImage.fromMediaImage(
-                            mediaImage,
-                            imageProxy.imageInfo.rotationDegrees
-                        )
+                        val inputImage = InputImage.fromMediaImage(mediaImage, imageProxy.imageInfo.rotationDegrees)
                         scanner.process(inputImage)
                             .addOnSuccessListener { barcodes ->
                                 val value = barcodes.firstNotNullOfOrNull { it.rawValue }
@@ -226,7 +335,7 @@ private fun BarcodeScannerScreen(
                         analysis
                     )
                 } catch (_: Exception) {
-                    // Camera binding errors are surfaced by the scanner screen's fallback text.
+                    // Kamera bağlama hatası: kullanıcı geri dönüp tekrar deneyebilir.
                 }
             }
         }, ContextCompat.getMainExecutor(context))
@@ -253,18 +362,13 @@ private fun BarcodeScannerScreen(
             )
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            AndroidView(
-                factory = { previewView },
-                modifier = Modifier.fillMaxSize()
-            )
+            AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
             Box(
-                modifier = Modifier.align(Alignment.Center)
-                    .fillMaxWidth(0.78f)
-                    .height(150.dp)
-                    .background(Color.Transparent)
+                modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.78f)
+                    .height(150.dp).background(Color.Transparent)
             )
             Text(
-                "Barkodu veya QR kodu çerçevenin içine yerleştir.",
+                "Ürün barkodunu çerçevenin içine yerleştir.",
                 modifier = Modifier.align(Alignment.BottomCenter).padding(20.dp),
                 color = Color.White,
                 style = MaterialTheme.typography.bodyLarge
