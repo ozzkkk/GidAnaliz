@@ -36,7 +36,7 @@ class NutritionAnalyzerTest {
                 "energy-kcal_100g" to 1_000,
                 "fat_100g" to 35,
                 "saturated-fat_100g" to 10,
-                "carbohydrates_100g" to 130,
+                "carbohydrates_100g" to 65,
                 "sugars_100g" to "45,0",
                 "proteins_100g" to 25,
                 "salt_100g" to 3
@@ -46,7 +46,7 @@ class NutritionAnalyzerTest {
         assertEquals(50, result.nutrients.single { it.id == NutrientId.ENERGY }.referenceIntakePercent!!.toInt())
         assertEquals(50, result.nutrients.single { it.id == NutrientId.FAT }.referenceIntakePercent!!.toInt())
         assertEquals(50, result.nutrients.single { it.id == NutrientId.SATURATED_FAT }.referenceIntakePercent!!.toInt())
-        assertEquals(50, result.nutrients.single { it.id == NutrientId.CARBOHYDRATES }.referenceIntakePercent!!.toInt())
+        assertEquals(25, result.nutrients.single { it.id == NutrientId.CARBOHYDRATES }.referenceIntakePercent!!.toInt())
         assertEquals(50, result.nutrients.single { it.id == NutrientId.SUGARS }.referenceIntakePercent!!.toInt())
         assertEquals(50, result.nutrients.single { it.id == NutrientId.PROTEIN }.referenceIntakePercent!!.toInt())
         assertEquals(50, result.nutrients.single { it.id == NutrientId.SALT }.referenceIntakePercent!!.toInt())
