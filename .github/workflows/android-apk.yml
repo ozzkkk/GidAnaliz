@@ -25,20 +25,35 @@ jobs:
           unzip -q /tmp/gradle.zip -d /opt/gradle
           echo "/opt/gradle/gradle-8.9/bin" >> "$GITHUB_PATH"
       - name: Run unit tests and build debug APK
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace 2>&1 | tee /tmp/gradle-build.log
+        run: |
+          set -o pipefail
+          gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace 2>&1 | tee /tmp/gradle-build.log
       - name: Report Gradle failure details
         if: failure()
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
 
           log = Path("/tmp/gradle-build.log")
           if not log.exists():
-              print("::warning title=Gradle diagnostics::Build log was not created")
+              print("::error title=Gradle diagnostics::Build log was not created")
           else:
-              for line in log.read_text(errors="replace").splitlines()[-40:]:
-                  line = line.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-                  print(f"::warning title=Gradle diagnostics::{line[:1000]}")
+              lines = log.read_text(errors="replace").splitlines()
+              pattern = re.compile(
+                  r"FAILURE:|What went wrong:|Execution failed for task|Could not |^e: |error:|"
+                  r"^> Task .*FAILED|^Caused by:|AssertionError|expected:|but was:|BUILD FAILED|Tests run:|FAILED",
+                  re.IGNORECASE
+              )
+              selected = set()
+              matches = [index for index, line in enumerate(lines) if pattern.search(line)]
+              for index in matches[:20]:
+                  selected.update(range(max(0, index - 1), min(len(lines), index + 3)))
+              if not selected:
+                  selected.update(range(max(0, len(lines) - 40), len(lines)))
+              for index in sorted(selected)[:80]:
+                  line = lines[index].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                  print(f"::error title=Gradle failure details::{line[:1000]}")
           PY
       - name: Report generated APK paths
         if: always()
