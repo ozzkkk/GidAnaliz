@@ -3,6 +3,7 @@ package com.ozzkkk.gidanaliz
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,8 +29,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,11 +56,23 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import com.ozzkkk.gidanaliz.data.local.FavoriteWithProduct
+import com.ozzkkk.gidanaliz.data.local.FoodProductEntity
+import com.ozzkkk.gidanaliz.data.local.GidAnalizDatabase
+import com.ozzkkk.gidanaliz.data.local.ScanHistoryWithProduct
+import com.ozzkkk.gidanaliz.data.local.toLookupResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 private val Green = Color(0xFF237A4B)
 private val PaleGreen = Color(0xFFF4FAF5)
+
+private enum class LocalDataPage { HOME, HISTORY, FAVORITES }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -68,6 +84,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun GidAnalizApp() {
     val context = LocalContext.current
+    val database = remember(context) { GidAnalizDatabase.getInstance(context) }
+    val repository = remember(database) { ProductRepository(database.productDao()) }
+    val coroutineScope = rememberCoroutineScope()
+
     var showScanner by remember { mutableStateOf(false) }
     var cameraGranted by remember {
         mutableStateOf(
@@ -79,8 +99,12 @@ private fun GidAnalizApp() {
     var scannedValue by remember { mutableStateOf<String?>(null) }
     var lookupResult by remember { mutableStateOf<ProductLookupResult?>(null) }
     var isSearching by remember { mutableStateOf(false) }
-
-    val repository = remember { ProductRepository() }
+    var isFavorite by remember { mutableStateOf(false) }
+    var activePage by remember { mutableStateOf(LocalDataPage.HOME) }
+    var isLoadingLocalData by remember { mutableStateOf(false) }
+    var localDataError by remember { mutableStateOf<String?>(null) }
+    var recentHistory by remember { mutableStateOf<List<ScanHistoryWithProduct>>(emptyList()) }
+    var favorites by remember { mutableStateOf<List<FavoriteWithProduct>>(emptyList()) }
 
     LaunchedEffect(scannedValue) {
         val barcode = scannedValue ?: return@LaunchedEffect
@@ -90,6 +114,46 @@ private fun GidAnalizApp() {
             lookupResult = repository.findByBarcode(barcode)
         } finally {
             isSearching = false
+        }
+    }
+
+    LaunchedEffect(lookupResult?.barcode, lookupResult?.status) {
+        val result = lookupResult
+        isFavorite = if (
+            result != null &&
+            result.status == ProductLookupStatus.FOUND &&
+            result.category == ProductCategory.FOOD
+        ) {
+            try {
+                repository.isFavorite(result.barcode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("GidAnalizUI", "Could not read favorite state", e)
+                false
+            }
+        } else {
+            false
+        }
+    }
+
+    LaunchedEffect(activePage) {
+        if (activePage == LocalDataPage.HOME) return@LaunchedEffect
+        isLoadingLocalData = true
+        localDataError = null
+        try {
+            when (activePage) {
+                LocalDataPage.HISTORY -> recentHistory = repository.getRecentHistory()
+                LocalDataPage.FAVORITES -> favorites = repository.getFavorites()
+                LocalDataPage.HOME -> Unit
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("GidAnalizUI", "Could not load local product data", e)
+            localDataError = "Yerel ürün verileri yüklenemedi."
+        } finally {
+            isLoadingLocalData = false
         }
     }
 
@@ -111,63 +175,189 @@ private fun GidAnalizApp() {
         )
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            if (showScanner && cameraGranted) {
-                BarcodeScannerScreen(
-                    onBack = { showScanner = false },
-                    onCodeScanned = { value ->
-                        scannedValue = value
-                        showScanner = false
-                    }
-                )
-            } else {
-                Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        "GıdAnaliz",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.primary
+            when {
+                showScanner && cameraGranted -> {
+                    BarcodeScannerScreen(
+                        onBack = { showScanner = false },
+                        onCodeScanned = { value ->
+                            scannedValue = value
+                            showScanner = false
+                            activePage = LocalDataPage.HOME
+                        }
                     )
-                    Text("Ürünleri tanı, içeriklerini anla.", modifier = Modifier.padding(top = 8.dp))
-                    Button(
-                        onClick = {
-                            scannedValue = null
-                            lookupResult = null
-                            if (cameraGranted) showScanner = true
-                            else permissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+                activePage == LocalDataPage.HISTORY -> {
+                    HistoryScreen(
+                        history = recentHistory,
+                        isLoading = isLoadingLocalData,
+                        errorMessage = localDataError,
+                        onBack = { activePage = LocalDataPage.HOME },
+                        onSelectProduct = { product ->
+                            lookupResult = product.toLookupResult()
+                            activePage = LocalDataPage.HOME
+                        }
+                    )
+                }
+                activePage == LocalDataPage.FAVORITES -> {
+                    FavoritesScreen(
+                        favorites = favorites,
+                        isLoading = isLoadingLocalData,
+                        errorMessage = localDataError,
+                        onBack = { activePage = LocalDataPage.HOME },
+                        onSelectProduct = { product ->
+                            lookupResult = product.toLookupResult()
+                            activePage = LocalDataPage.HOME
                         },
-                        modifier = Modifier.padding(top = 24.dp)
+                        onRemoveFavorite = { barcode ->
+                            coroutineScope.launch {
+                                try {
+                                    repository.removeFavorite(barcode)
+                                    favorites = repository.getFavorites()
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    Log.e("GidAnalizUI", "Could not remove favorite", e)
+                                    localDataError = "Favori kaldırılamadı."
+                                }
+                            }
+                        }
+                    )
+                }
+                else -> {
+                    Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Text("Barkod Tara")
-                    }
-                    if (permissionDenied) {
                         Text(
-                            "Barkod taramak için kamera izni gereklidir. İzni telefon ayarlarından açabilirsin.",
-                            modifier = Modifier.padding(top = 12.dp),
-                            color = MaterialTheme.colorScheme.error
+                            "GıdAnaliz",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text("Ürünleri tanı, içeriklerini anla.", modifier = Modifier.padding(top = 8.dp))
+                        Button(
+                            onClick = {
+                                scannedValue = null
+                                lookupResult = null
+                                if (cameraGranted) showScanner = true
+                                else permissionLauncher.launch(Manifest.permission.CAMERA)
+                            },
+                            modifier = Modifier.padding(top = 24.dp)
+                        ) {
+                            Text("Barkod Tara")
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { activePage = LocalDataPage.HISTORY },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Geçmiş") }
+                            OutlinedButton(
+                                onClick = { activePage = LocalDataPage.FAVORITES },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("Favoriler") }
+                        }
+                        if (permissionDenied) {
+                            Text(
+                                "Barkod taramak için kamera izni gereklidir. İzni telefon ayarlarından açabilirsin.",
+                                modifier = Modifier.padding(top = 12.dp),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        if (isSearching) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                CircularProgressIndicator(color = Green)
+                                Text("Barkod aranıyor…", modifier = Modifier.padding(top = 12.dp))
+                            }
+                        }
+
+                        lookupResult?.let { result ->
+                            ProductResultCard(
+                                result = result,
+                                isFavorite = isFavorite,
+                                onToggleFavorite = {
+                                    coroutineScope.launch {
+                                        try {
+                                            isFavorite = repository.toggleFavorite(result.barcode)
+                                            localDataError = null
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: Exception) {
+                                            Log.e("GidAnalizUI", "Could not update favorite", e)
+                                            localDataError = "Favori durumu kaydedilemedi."
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                        localDataError?.let { error ->
+                            Text(
+                                error,
+                                modifier = Modifier.padding(top = 8.dp),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        Text(
+                            "İlk kurulum • 0.4.0",
+                            modifier = Modifier.padding(top = 20.dp),
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
+                }
+            }
+        }
+    }
+}
 
-                    if (isSearching) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(top = 28.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            CircularProgressIndicator(color = Green)
-                            Text("Barkod aranıyor…", modifier = Modifier.padding(top = 12.dp))
-                        }
-                    }
-
-                    lookupResult?.let { result ->
-                        ProductResultCard(result)
-                    }
-
+@Composable
+private fun HistoryScreen(
+    history: List<ScanHistoryWithProduct>,
+    isLoading: Boolean,
+    errorMessage: String?,
+    onBack: () -> Unit,
+    onSelectProduct: (FoodProductEntity) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.Top
+    ) {
+        Button(onClick = onBack) { Text("Geri") }
+        Text("Tarama geçmişi", modifier = Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Geçmişte yalnızca doğrulanmış gıda ürünleri yer alır.",
+            modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (isLoading) CircularProgressIndicator(modifier = Modifier.padding(top = 16.dp), color = Green)
+        errorMessage?.let { Text(it, modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.error) }
+        if (!isLoading && errorMessage == null && history.isEmpty()) {
+            Text("Henüz doğrulanmış bir gıda ürünü taranmadı.", modifier = Modifier.padding(top = 18.dp))
+        }
+        history.forEach { entry ->
+            val product = entry.product
+            OutlinedButton(
+                onClick = { onSelectProduct(product) },
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        "İlk kurulum • 0.3.2",
-                        modifier = Modifier.padding(top = 20.dp),
-                        style = MaterialTheme.typography.labelMedium
+                        product.productName?.takeIf { it.isNotBlank() } ?: "Ürün adı belirtilmemiş",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                    Text(
+                        listOfNotNull(product.brands?.takeIf { it.isNotBlank() }, product.barcode).joinToString(" • "),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        "Tarandı: ${formatLocalDate(entry.scan.scannedAtEpochMs)}",
+                        style = MaterialTheme.typography.labelSmall
                     )
                 }
             }
@@ -176,7 +366,73 @@ private fun GidAnalizApp() {
 }
 
 @Composable
-private fun ProductResultCard(result: ProductLookupResult) {
+private fun FavoritesScreen(
+    favorites: List<FavoriteWithProduct>,
+    isLoading: Boolean,
+    errorMessage: String?,
+    onBack: () -> Unit,
+    onSelectProduct: (FoodProductEntity) -> Unit,
+    onRemoveFavorite: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.Top
+    ) {
+        Button(onClick = onBack) { Text("Geri") }
+        Text("Favoriler", modifier = Modifier.padding(top = 16.dp), style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Favoriler bu cihazda saklanır; burada yalnızca gıda ürünleri gösterilir.",
+            modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (isLoading) CircularProgressIndicator(modifier = Modifier.padding(top = 16.dp), color = Green)
+        errorMessage?.let { Text(it, modifier = Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.error) }
+        if (!isLoading && errorMessage == null && favorites.isEmpty()) {
+            Text("Henüz favori gıda ürünü yok.", modifier = Modifier.padding(top = 18.dp))
+        }
+        favorites.forEach { favorite ->
+            val product = favorite.product
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
+                    .background(Color.White, RoundedCornerShape(14.dp)).padding(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { onSelectProduct(product) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            product.productName?.takeIf { it.isNotBlank() } ?: "Ürün adı belirtilmemiş",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        Text(
+                            listOfNotNull(product.brands?.takeIf { it.isNotBlank() }, product.barcode).joinToString(" • "),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            "Eklendi: ${formatLocalDate(favorite.favorite.addedAtEpochMs)}",
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+                TextButton(
+                    onClick = { onRemoveFavorite(product.barcode) },
+                    modifier = Modifier.align(Alignment.End)
+                ) { Text("Favorilerden çıkar") }
+            }
+        }
+    }
+}
+
+private fun formatLocalDate(epochMillis: Long): String =
+    SimpleDateFormat("dd.MM.yyyy HH:mm", Locale("tr", "TR")).format(Date(epochMillis))
+
+@Composable
+private fun ProductResultCard(
+    result: ProductLookupResult,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit
+) {
     val product = result.product
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 28.dp)
@@ -185,6 +441,9 @@ private fun ProductResultCard(result: ProductLookupResult) {
         Text("Ürün sorgulama sonucu", style = MaterialTheme.typography.titleLarge)
         Text("Barkod: ${result.barcode}", modifier = Modifier.padding(top = 8.dp))
         Text("Kaynak: ${result.source}", style = MaterialTheme.typography.bodySmall)
+        result.message?.takeIf { product != null }?.let {
+            Text(it, modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall)
+        }
         Spacer(modifier = Modifier.height(12.dp))
 
         if (product == null) {
@@ -309,6 +568,12 @@ private fun ProductResultCard(result: ProductLookupResult) {
             modifier = Modifier.padding(top = 14.dp),
             style = MaterialTheme.typography.bodySmall
         )
+        Button(
+            onClick = onToggleFavorite,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+        ) {
+            Text(if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle")
+        }
     }
 }
 

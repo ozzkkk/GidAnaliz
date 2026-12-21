@@ -1,11 +1,20 @@
 package com.ozzkkk.gidanaliz
 
 import android.util.Log
+import com.ozzkkk.gidanaliz.data.local.FavoriteEntity
+import com.ozzkkk.gidanaliz.data.local.FavoriteWithProduct
+import com.ozzkkk.gidanaliz.data.local.FoodProductEntity
+import com.ozzkkk.gidanaliz.data.local.ProductDao
+import com.ozzkkk.gidanaliz.data.local.ScanHistoryEntity
+import com.ozzkkk.gidanaliz.data.local.ScanHistoryWithProduct
+import com.ozzkkk.gidanaliz.data.local.toFoodProductEntity
+import com.ozzkkk.gidanaliz.data.local.toLookupResult
 import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
-class ProductRepository {
+class ProductRepository(private val productDao: ProductDao) {
     suspend fun findByBarcode(barcode: String): ProductLookupResult {
         if (barcode.isBlank() || barcode.any { !it.isDigit() }) {
             return failure(
@@ -15,87 +24,192 @@ class ProductRepository {
             )
         }
 
-        return try {
-            val response = ProductApiClient.api.getProduct(barcode = barcode)
-            val product = response.product
+        val now = System.currentTimeMillis()
+        val cachedProduct = getCachedProduct(barcode)
+        if (cachedProduct != null && now - cachedProduct.cachedAtEpochMs <= CACHE_TTL_MS) {
+            recordSuccessfulFoodScan(barcode, now)
+            return cachedProduct.toLookupResult()
+        }
 
-            // Bir kayıt yalnızca dönen barkod taranan barkodla birebir aynıysa gösterilir.
-            // Benzer isimli veya farklı kodlu kayıtlar kesinlikle eşleştirilmez.
-            if (product == null || response.status?.equals("failure", ignoreCase = true) == true || product.code != barcode) {
-                failure(
+        val onlineResult = lookupOnline(barcode)
+        if (onlineResult.status == ProductLookupStatus.FOUND &&
+            onlineResult.category == ProductCategory.FOOD &&
+            onlineResult.product != null
+        ) {
+            persistFoodProduct(onlineResult, now)
+            return onlineResult
+        }
+
+        if (onlineResult.status == ProductLookupStatus.NOT_FOUND ||
+            onlineResult.status == ProductLookupStatus.UNSUPPORTED_PRODUCT
+        ) {
+            forgetCachedProduct(barcode)
+        }
+
+        // Sadece bağlantı/servis hatasında daha önce doğrulanmış gıda kopyasını kullan.
+        // NOT_FOUND veya gıda dışı yanıt, eski ürünü göstermeye gerekçe olamaz.
+        if (cachedProduct != null && onlineResult.status in CACHE_FALLBACK_STATUSES) {
+            recordSuccessfulFoodScan(barcode, now)
+            return cachedProduct.toLookupResult(isStale = true)
+        }
+
+        return onlineResult
+    }
+
+    suspend fun getRecentHistory(limit: Int = DEFAULT_HISTORY_LIMIT): List<ScanHistoryWithProduct> =
+        productDao.getRecentHistory(limit.coerceIn(1, MAX_HISTORY_ENTRIES))
+
+    suspend fun getFavorites(): List<FavoriteWithProduct> = productDao.getFavorites()
+
+    suspend fun isFavorite(barcode: String): Boolean = productDao.isFavorite(barcode)
+
+    /** Returns the new favorite state. Only a product already verified and cached as food can be favorited. */
+    suspend fun toggleFavorite(barcode: String): Boolean {
+        if (productDao.getFoodProduct(barcode) == null) return false
+        return if (productDao.isFavorite(barcode)) {
+            productDao.removeFavorite(barcode)
+            false
+        } else {
+            productDao.addFavorite(FavoriteEntity(barcode, System.currentTimeMillis()))
+            productDao.isFavorite(barcode)
+        }
+    }
+
+    suspend fun removeFavorite(barcode: String) {
+        productDao.removeFavorite(barcode)
+    }
+
+    private suspend fun lookupOnline(barcode: String): ProductLookupResult = try {
+        val response = ProductApiClient.api.getProduct(barcode = barcode)
+        val product = response.product
+
+        // Bir kayıt yalnızca dönen barkod taranan barkodla birebir aynıysa kabul edilir.
+        // Benzer isimli veya farklı kodlu kayıtlar kesinlikle eşleştirilmez.
+        if (product == null || response.status?.equals("failure", ignoreCase = true) == true || product.code != barcode) {
+            failure(
+                barcode = barcode,
+                status = ProductLookupStatus.NOT_FOUND,
+                message = "Bu barkod için doğrulanmış bir ürün kaydı bulunamadı. Lütfen bir gıda ürünü barkodu tarayın."
+            )
+        } else {
+            val category = ProductClassifier.classify(response)
+            if (category == ProductCategory.FOOD) {
+                ProductLookupResult(
                     barcode = barcode,
-                    status = ProductLookupStatus.NOT_FOUND,
-                    message = "Bu barkod için doğrulanmış bir ürün kaydı bulunamadı. Lütfen bir gıda ürünü barkodu tarayın."
+                    product = product,
+                    category = category,
+                    source = sourceFor(category),
+                    status = ProductLookupStatus.FOUND
                 )
             } else {
-                val category = ProductClassifier.classify(response)
-                if (category == ProductCategory.FOOD) {
-                    ProductLookupResult(
-                        barcode = barcode,
-                        product = product,
-                        category = category,
-                        source = sourceFor(category),
-                        status = ProductLookupStatus.FOUND
-                    )
-                } else {
-                    // Gıda dışı veya türü belirsiz kayıtların ürün detaylarını UI katmanına
-                    // hiç taşımıyoruz; böylece ad/marka/içerik yanlışlıkla listelenemez.
-                    ProductLookupResult(
-                        barcode = barcode,
-                        product = null,
-                        category = category,
-                        source = sourceFor(category),
-                        status = ProductLookupStatus.UNSUPPORTED_PRODUCT,
-                        message = unsupportedProductMessage(category)
-                    )
-                }
-            }
-        } catch (e: CancellationException) {
-            // LaunchedEffect veya ekran kapatıldığında iptal sinyalini yutma.
-            throw e
-        } catch (e: HttpException) {
-            Log.w(TAG, "HTTP ${e.code()} while looking up barcode $barcode", e)
-            when (e.code()) {
-                400, 422 -> failure(
-                    barcode,
-                    ProductLookupStatus.INVALID_BARCODE,
-                    "Veri kaynağı bu barkod biçimini geçerli kabul etmedi."
-                )
-                404 -> failure(
-                    barcode,
-                    ProductLookupStatus.NOT_FOUND,
-                    "Bu barkod için doğrulanmış bir ürün kaydı bulunamadı. Lütfen bir gıda ürünü barkodu tarayın."
-                )
-                429, 503 -> failure(
-                    barcode,
-                    ProductLookupStatus.SERVICE_UNAVAILABLE,
-                    "Open Food Facts şu anda yoğun. Birkaç saniye sonra tekrar deneyebilirsin."
-                )
-                in 500..599 -> failure(
-                    barcode,
-                    ProductLookupStatus.SERVICE_UNAVAILABLE,
-                    "Open Food Facts şu anda yanıt vermiyor. Biraz sonra tekrar deneyebilirsin."
-                )
-                else -> failure(
-                    barcode,
-                    ProductLookupStatus.SOURCE_ERROR,
-                    "Open Food Facts isteği kabul etmedi. Biraz sonra tekrar deneyebilirsin."
+                // Gıda dışı veya türü belirsiz kayıtları Room'a ya da UI'a ürün olarak taşımıyoruz.
+                ProductLookupResult(
+                    barcode = barcode,
+                    product = null,
+                    category = category,
+                    source = sourceFor(category),
+                    status = ProductLookupStatus.UNSUPPORTED_PRODUCT,
+                    message = unsupportedProductMessage(category)
                 )
             }
-        } catch (e: IOException) {
-            Log.w(TAG, "Network error while looking up barcode $barcode", e)
-            failure(
+        }
+    } catch (e: CancellationException) {
+        // LaunchedEffect veya ekran kapatıldığında iptal sinyalini yutma.
+        throw e
+    } catch (e: HttpException) {
+        Log.w(TAG, "HTTP ${e.code()} while looking up barcode $barcode", e)
+        when (e.code()) {
+            400, 422 -> failure(
                 barcode,
-                ProductLookupStatus.NETWORK_ERROR,
-                "Open Food Facts'e şu anda ulaşılamıyor. İnternet bağlantını kontrol edip tekrar deneyebilirsin."
+                ProductLookupStatus.INVALID_BARCODE,
+                "Veri kaynağı bu barkod biçimini geçerli kabul etmedi."
             )
-        } catch (e: Exception) {
-            Log.e(TAG, "Unexpected error while looking up barcode $barcode", e)
-            failure(
+            404 -> failure(
+                barcode,
+                ProductLookupStatus.NOT_FOUND,
+                "Bu barkod için doğrulanmış bir ürün kaydı bulunamadı. Lütfen bir gıda ürünü barkodu tarayın."
+            )
+            429, 503 -> failure(
+                barcode,
+                ProductLookupStatus.SERVICE_UNAVAILABLE,
+                "Open Food Facts şu anda yoğun. Birkaç saniye sonra tekrar deneyebilirsin."
+            )
+            in 500..599 -> failure(
+                barcode,
+                ProductLookupStatus.SERVICE_UNAVAILABLE,
+                "Open Food Facts şu anda yanıt vermiyor. Biraz sonra tekrar deneyebilirsin."
+            )
+            else -> failure(
                 barcode,
                 ProductLookupStatus.SOURCE_ERROR,
-                "Ürün verisi okunamadı. Biraz sonra tekrar deneyebilirsin."
+                "Open Food Facts isteği kabul etmedi. Biraz sonra tekrar deneyebilirsin."
             )
+        }
+    } catch (e: IOException) {
+        Log.w(TAG, "Network error while looking up barcode $barcode", e)
+        failure(
+            barcode,
+            ProductLookupStatus.NETWORK_ERROR,
+            "Open Food Facts'e şu anda ulaşılamıyor. İnternet bağlantını kontrol edip tekrar deneyebilirsin."
+        )
+    } catch (e: Exception) {
+        Log.e(TAG, "Unexpected error while looking up barcode $barcode", e)
+        failure(
+            barcode,
+            ProductLookupStatus.SOURCE_ERROR,
+            "Ürün verisi okunamadı. Biraz sonra tekrar deneyebilirsin."
+        )
+    }
+
+    private suspend fun getCachedProduct(barcode: String): FoodProductEntity? = try {
+        productDao.getFoodProduct(barcode)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Could not read local product cache for barcode $barcode", e)
+        null
+    }
+
+    private suspend fun forgetCachedProduct(barcode: String) {
+        try {
+            // A source-confirmed not-found/non-food response invalidates the old cached food entry.
+            productDao.deleteFoodProduct(barcode)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not invalidate local product cache for barcode $barcode", e)
+        }
+    }
+
+    private suspend fun persistFoodProduct(result: ProductLookupResult, scannedAt: Long) {
+        val product = result.product ?: return
+        if (result.status != ProductLookupStatus.FOUND || result.category != ProductCategory.FOOD) return
+
+        try {
+            productDao.upsertFoodProduct(
+                product.toFoodProductEntity(
+                    barcode = result.barcode,
+                    source = result.source,
+                    cachedAtEpochMs = scannedAt
+                )
+            )
+            recordSuccessfulFoodScan(result.barcode, scannedAt)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Yerel disk hatası ürünün çevrimiçi sonucunu engellememeli.
+            Log.e(TAG, "Could not cache verified food product ${result.barcode}", e)
+        }
+    }
+
+    private suspend fun recordSuccessfulFoodScan(barcode: String, scannedAt: Long) {
+        try {
+            productDao.addScanHistory(ScanHistoryEntity(barcode = barcode, scannedAtEpochMs = scannedAt))
+            productDao.trimHistory(MAX_HISTORY_ENTRIES)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not save scan history for barcode $barcode", e)
         }
     }
 
@@ -131,5 +245,13 @@ class ProductRepository {
     companion object {
         private const val TAG = "GidAnalizRepo"
         private const val SOURCE = "Open Food Facts"
+        private const val DEFAULT_HISTORY_LIMIT = 50
+        private const val MAX_HISTORY_ENTRIES = 200
+        private val CACHE_TTL_MS = TimeUnit.DAYS.toMillis(7)
+        private val CACHE_FALLBACK_STATUSES = setOf(
+            ProductLookupStatus.NETWORK_ERROR,
+            ProductLookupStatus.SERVICE_UNAVAILABLE,
+            ProductLookupStatus.SOURCE_ERROR
+        )
     }
 }
