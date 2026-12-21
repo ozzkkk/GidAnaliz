@@ -25,7 +25,21 @@ jobs:
           unzip -q /tmp/gradle.zip -d /opt/gradle
           echo "/opt/gradle/gradle-8.9/bin" >> "$GITHUB_PATH"
       - name: Run unit tests and build debug APK
-        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug --stacktrace 2>&1 | tee /tmp/gradle-build.log
+      - name: Report Gradle failure details
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          log = Path("/tmp/gradle-build.log")
+          if not log.exists():
+              print("::warning title=Gradle diagnostics::Build log was not created")
+          else:
+              for line in log.read_text(errors="replace").splitlines()[-40:]:
+                  line = line.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                  print(f"::warning title=Gradle diagnostics::{line[:1000]}")
+          PY
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
