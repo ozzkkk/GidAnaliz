@@ -9,7 +9,7 @@ import retrofit2.http.Query
 
 data class ProductApiResponse(
     val code: String? = null,
-    val status: Int? = null,
+    val status: String? = null,
     @SerializedName("product_type") val productType: String? = null,
     val product: ProductData? = null
 )
