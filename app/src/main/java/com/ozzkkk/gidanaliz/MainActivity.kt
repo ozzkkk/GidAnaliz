@@ -165,7 +165,7 @@ private fun GidAnalizApp() {
                     }
 
                     Text(
-                        "İlk kurulum • 0.3.1",
+                        "İlk kurulum • 0.3.2",
                         modifier = Modifier.padding(top = 20.dp),
                         style = MaterialTheme.typography.labelMedium
                     )
@@ -188,13 +188,32 @@ private fun ProductResultCard(result: ProductLookupResult) {
         Spacer(modifier = Modifier.height(12.dp))
 
         if (product == null) {
+            if (result.status == ProductLookupStatus.UNSUPPORTED_PRODUCT) {
+                val title = if (result.category == ProductCategory.UNKNOWN) {
+                    "Ürün türü doğrulanamadı"
+                } else {
+                    "Gıda dışı ürün"
+                }
+                Text(title, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    result.message ?: "Yalnızca gıda ürünleri gösterilir. Lütfen bir gıda ürünü barkodu tarayın.",
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+                Text(
+                    "Ürün adı ve diğer ürün bilgileri gösterilmedi.",
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                return@Column
+            }
+
             val title = when (result.status) {
                 ProductLookupStatus.NOT_FOUND -> "Ürün bulunamadı"
                 ProductLookupStatus.INVALID_BARCODE -> "Barkod geçersiz"
                 ProductLookupStatus.NETWORK_ERROR -> "Bağlantı kurulamadı"
                 ProductLookupStatus.SERVICE_UNAVAILABLE -> "Veri kaynağı geçici olarak kullanılamıyor"
                 ProductLookupStatus.SOURCE_ERROR -> "Sorgu tamamlanamadı"
-                ProductLookupStatus.FOUND -> "Ürün verisi alınamadı"
+                ProductLookupStatus.FOUND, ProductLookupStatus.UNSUPPORTED_PRODUCT -> "Ürün verisi alınamadı"
             }
             Text(title, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
             Text(
@@ -203,10 +222,33 @@ private fun ProductResultCard(result: ProductLookupResult) {
             )
             Text(
                 if (result.status == ProductLookupStatus.NOT_FOUND) {
-                    "Bu barkod için doğrulanmış kayıt bulunmadığından benzer isimli başka bir ürün gösterilmedi."
+                    "Benzer isimli başka bir ürün gösterilmedi."
                 } else {
                     "Sorgu doğrulanamadığı için yanlış eşleşmeyi önlemek amacıyla ürün gösterilmedi."
                 },
+                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall
+            )
+            return@Column
+        }
+
+        // Savunma katmanı: kaynak/depoda bir hata olsa bile gıda dışı ürün detaylarını çizme.
+        if (result.category != ProductCategory.FOOD) {
+            val message = when (result.category) {
+                ProductCategory.BEAUTY -> "Bu barkod kozmetik veya kişisel bakım ürününe ait. Lütfen bir gıda ürünü barkodu tarayın."
+                ProductCategory.PET_FOOD -> "Bu barkod evcil hayvan ürününe ait. Lütfen bir gıda ürünü barkodu tarayın."
+                ProductCategory.OTHER -> "Bu barkod gıda dışı bir ürüne ait. Lütfen bir gıda ürünü barkodu tarayın."
+                ProductCategory.UNKNOWN -> "Ürünün gıda olduğu doğrulanamadı. Lütfen bir gıda ürünü barkodu tarayın."
+                ProductCategory.FOOD -> ""
+            }
+            Text(
+                if (result.category == ProductCategory.UNKNOWN) "Ürün türü doğrulanamadı" else "Gıda dışı ürün",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(message, modifier = Modifier.padding(top = 6.dp))
+            Text(
+                "Ürün adı ve diğer ürün bilgileri gösterilmedi.",
                 modifier = Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.bodySmall
             )
@@ -230,53 +272,37 @@ private fun ProductResultCard(result: ProductLookupResult) {
             style = MaterialTheme.typography.titleSmall
         )
 
-        when (result.category) {
-            ProductCategory.FOOD -> {
-                Text(
-                    "Gıda ürünü olarak sınıflandırıldı. İçerik ve besin değerlendirmesi için mevcut veri alanları aşağıda gösterilir; eksik bilgiler sıfır kabul edilmez.",
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.bodySmall
-                )
-                product.ingredientsText?.takeIf { it.isNotBlank() }?.let {
-                    Text("İçindekiler", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
-                    Text(it, modifier = Modifier.padding(top = 4.dp))
-                } ?: Text("İçindekiler bilgisi bulunmuyor.", modifier = Modifier.padding(top = 10.dp))
-                product.allergens?.takeIf { it.isNotBlank() }?.let {
-                    Text("Alerjen bilgisi: $it", modifier = Modifier.padding(top = 8.dp))
-                } ?: Text("Alerjen bilgisi belirtilmemiş; bu, alerjen yok demek değildir.", modifier = Modifier.padding(top = 8.dp))
-                val nutrients = product.nutriments.orEmpty()
-                val nutrientLines = listOf(
-                    "Enerji" to "energy-kcal_100g",
-                    "Yağ" to "fat_100g",
-                    "Doymuş yağ" to "saturated-fat_100g",
-                    "Karbonhidrat" to "carbohydrates_100g",
-                    "Şeker" to "sugars_100g",
-                    "Protein" to "proteins_100g",
-                    "Tuz" to "salt_100g"
-                )
-                val available = nutrientLines.mapNotNull { (label, key) ->
-                    val value = nutrients[key]?.toString()?.toDoubleOrNull()
-                    if (value != null) "$label: $value" else null
-                }
-                Text("Besin değerleri (100 g/ml)", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
-                if (available.isEmpty()) {
-                    Text("Besin değerleri veri kaynağında bulunmuyor.", modifier = Modifier.padding(top = 4.dp))
-                } else {
-                    available.forEach { Text(it, modifier = Modifier.padding(top = 3.dp)) }
-                }
-            }
-            ProductCategory.BEAUTY, ProductCategory.PET_FOOD, ProductCategory.OTHER -> {
-                Text(
-                    "Bu ürün gıda olarak sınıflandırılmadı. Gıda besin analizi uygulanmayacak.",
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-            ProductCategory.UNKNOWN -> {
-                Text(
-                    "Ürün türü güvenilir biçimde doğrulanamadı. Yanlış analiz yapmamak için gıda değerlendirmesi başlatılmadı.",
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
+        Text(
+            "Gıda ürünü olarak sınıflandırıldı. İçerik ve besin değerlendirmesi için mevcut veri alanları aşağıda gösterilir; eksik bilgiler sıfır kabul edilmez.",
+            modifier = Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodySmall
+        )
+        product.ingredientsText?.takeIf { it.isNotBlank() }?.let {
+            Text("İçindekiler", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
+            Text(it, modifier = Modifier.padding(top = 4.dp))
+        } ?: Text("İçindekiler bilgisi bulunmuyor.", modifier = Modifier.padding(top = 10.dp))
+        product.allergens?.takeIf { it.isNotBlank() }?.let {
+            Text("Alerjen bilgisi: $it", modifier = Modifier.padding(top = 8.dp))
+        } ?: Text("Alerjen bilgisi belirtilmemiş; bu, alerjen yok demek değildir.", modifier = Modifier.padding(top = 8.dp))
+        val nutrients = product.nutriments.orEmpty()
+        val nutrientLines = listOf(
+            "Enerji" to "energy-kcal_100g",
+            "Yağ" to "fat_100g",
+            "Doymuş yağ" to "saturated-fat_100g",
+            "Karbonhidrat" to "carbohydrates_100g",
+            "Şeker" to "sugars_100g",
+            "Protein" to "proteins_100g",
+            "Tuz" to "salt_100g"
+        )
+        val available = nutrientLines.mapNotNull { (label, key) ->
+            val value = nutrients[key]?.toString()?.toDoubleOrNull()
+            if (value != null) "$label: $value" else null
+        }
+        Text("Besin değerleri (100 g/ml)", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
+        if (available.isEmpty()) {
+            Text("Besin değerleri veri kaynağında bulunmuyor.", modifier = Modifier.padding(top = 4.dp))
+        } else {
+            available.forEach { Text(it, modifier = Modifier.padding(top = 3.dp)) }
         }
         Text(
             "Not: Ürün verileri topluluk katkılı kaynaktan gelir; eksik veya güncel olmayan alanlar olabilir.",

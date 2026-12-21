@@ -25,16 +25,30 @@ class ProductRepository {
                 failure(
                     barcode = barcode,
                     status = ProductLookupStatus.NOT_FOUND,
-                    message = "Bu barkodla doğrulanmış bir ürün kaydı bulunamadı."
+                    message = "Bu barkod için doğrulanmış bir ürün kaydı bulunamadı. Lütfen bir gıda ürünü barkodu tarayın."
                 )
             } else {
-                ProductLookupResult(
-                    barcode = barcode,
-                    product = product,
-                    category = ProductClassifier.classify(response),
-                    source = SOURCE,
-                    status = ProductLookupStatus.FOUND
-                )
+                val category = ProductClassifier.classify(response)
+                if (category == ProductCategory.FOOD) {
+                    ProductLookupResult(
+                        barcode = barcode,
+                        product = product,
+                        category = category,
+                        source = sourceFor(category),
+                        status = ProductLookupStatus.FOUND
+                    )
+                } else {
+                    // Gıda dışı veya türü belirsiz kayıtların ürün detaylarını UI katmanına
+                    // hiç taşımıyoruz; böylece ad/marka/içerik yanlışlıkla listelenemez.
+                    ProductLookupResult(
+                        barcode = barcode,
+                        product = null,
+                        category = category,
+                        source = sourceFor(category),
+                        status = ProductLookupStatus.UNSUPPORTED_PRODUCT,
+                        message = unsupportedProductMessage(category)
+                    )
+                }
             }
         } catch (e: CancellationException) {
             // LaunchedEffect veya ekran kapatıldığında iptal sinyalini yutma.
@@ -50,7 +64,7 @@ class ProductRepository {
                 404 -> failure(
                     barcode,
                     ProductLookupStatus.NOT_FOUND,
-                    "Bu barkodla doğrulanmış bir ürün kaydı bulunamadı."
+                    "Bu barkod için doğrulanmış bir ürün kaydı bulunamadı. Lütfen bir gıda ürünü barkodu tarayın."
                 )
                 429, 503 -> failure(
                     barcode,
@@ -83,6 +97,22 @@ class ProductRepository {
                 "Ürün verisi okunamadı. Biraz sonra tekrar deneyebilirsin."
             )
         }
+    }
+
+    private fun unsupportedProductMessage(category: ProductCategory): String = when (category) {
+        ProductCategory.FOOD -> "Bu barkod gıda ürünü olarak doğrulandı."
+        ProductCategory.BEAUTY -> "Bu barkod kozmetik veya kişisel bakım ürününe ait. Lütfen bir gıda ürünü barkodu tarayın."
+        ProductCategory.PET_FOOD -> "Bu barkod evcil hayvan ürününe ait. Lütfen bir gıda ürünü barkodu tarayın."
+        ProductCategory.OTHER -> "Bu barkod gıda dışı bir ürüne ait. Lütfen bir gıda ürünü barkodu tarayın."
+        ProductCategory.UNKNOWN -> "Ürünün gıda olduğu doğrulanamadı. Lütfen bir gıda ürünü barkodu tarayın."
+    }
+
+    private fun sourceFor(category: ProductCategory): String = when (category) {
+        ProductCategory.FOOD -> "Open Food Facts"
+        ProductCategory.BEAUTY -> "Open Beauty Facts"
+        ProductCategory.PET_FOOD -> "Open Pet Food Facts"
+        ProductCategory.OTHER -> "Open Products Facts"
+        ProductCategory.UNKNOWN -> "Open Food Facts"
     }
 
     private fun failure(
