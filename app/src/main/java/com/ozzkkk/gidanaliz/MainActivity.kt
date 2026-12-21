@@ -86,8 +86,11 @@ private fun GidAnalizApp() {
         val barcode = scannedValue ?: return@LaunchedEffect
         isSearching = true
         lookupResult = null
-        lookupResult = repository.findByBarcode(barcode)
-        isSearching = false
+        try {
+            lookupResult = repository.findByBarcode(barcode)
+        } finally {
+            isSearching = false
+        }
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -162,7 +165,7 @@ private fun GidAnalizApp() {
                     }
 
                     Text(
-                        "İlk kurulum • 0.3.0",
+                        "İlk kurulum • 0.3.1",
                         modifier = Modifier.padding(top = 20.dp),
                         style = MaterialTheme.typography.labelMedium
                     )
@@ -185,13 +188,25 @@ private fun ProductResultCard(result: ProductLookupResult) {
         Spacer(modifier = Modifier.height(12.dp))
 
         if (product == null) {
-            Text("Ürün bulunamadı", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
+            val title = when (result.status) {
+                ProductLookupStatus.NOT_FOUND -> "Ürün bulunamadı"
+                ProductLookupStatus.INVALID_BARCODE -> "Barkod geçersiz"
+                ProductLookupStatus.NETWORK_ERROR -> "Bağlantı kurulamadı"
+                ProductLookupStatus.SERVICE_UNAVAILABLE -> "Veri kaynağı geçici olarak kullanılamıyor"
+                ProductLookupStatus.SOURCE_ERROR -> "Sorgu tamamlanamadı"
+                ProductLookupStatus.FOUND -> "Ürün verisi alınamadı"
+            }
+            Text(title, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
             Text(
-                result.message ?: "Bu barkod için doğrulanmış ürün kaydı yok.",
+                result.message ?: "Ürün verisi doğrulanamadı.",
                 modifier = Modifier.padding(top = 6.dp)
             )
             Text(
-                "Yanlış eşleşmeyi önlemek için benzer isimli başka bir ürün gösterilmedi.",
+                if (result.status == ProductLookupStatus.NOT_FOUND) {
+                    "Bu barkod için doğrulanmış kayıt bulunmadığından benzer isimli başka bir ürün gösterilmedi."
+                } else {
+                    "Sorgu doğrulanamadığı için yanlış eşleşmeyi önlemek amacıyla ürün gösterilmedi."
+                },
                 modifier = Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.bodySmall
             )

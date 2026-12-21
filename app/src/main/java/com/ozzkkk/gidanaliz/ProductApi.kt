@@ -1,11 +1,18 @@
 package com.ozzkkk.gidanaliz
 
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonDeserializationContext
+import com.google.gson.JsonDeserializer
+import com.google.gson.JsonElement
 import com.google.gson.annotations.SerializedName
+import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
+import java.lang.reflect.Type
+import java.util.concurrent.TimeUnit
 
 data class ProductApiResponse(
     val code: String? = null,
@@ -38,11 +45,53 @@ interface OpenFoodFactsApi {
     ): ProductApiResponse
 }
 
+/**
+ * Open Food Facts API v3, uygulamanın kendini tanıtan bir User-Agent bekler.
+ * Bu olmadan gelen istekler bot sanılıp engellenebilir.
+ * Biçim: AppName/Version (platform).
+ */
+private class UserAgentInterceptor : okhttp3.Interceptor {
+    override fun intercept(chain: okhttp3.Interceptor.Chain): okhttp3.Response {
+        val request = chain.request().newBuilder()
+            .header("User-Agent", "GidAnaliz/0.3.1 (Android)")
+            .build()
+        return chain.proceed(request)
+    }
+}
+
+/**
+ * v3 yanıtında status/code alanları sürüme göre metin veya sayı olabilir.
+ * Gson sayı beklerken metin (veya tersi) görürse ayrıştırma hatası verir;
+ * bu deserializer her iki biçimi de metne çevirir.
+ */
+private class FlexibleStringDeserializer : JsonDeserializer<String> {
+    override fun deserialize(
+        json: JsonElement?,
+        typeOfT: Type?,
+        context: JsonDeserializationContext?
+    ): String? {
+        if (json == null || json.isJsonNull) return null
+        return when {
+            json.isJsonPrimitive -> json.asString
+            else -> json.toString()
+        }
+    }
+}
+
 object ProductApiClient {
     val api: OpenFoodFactsApi by lazy {
+        val gson = GsonBuilder()
+            .registerTypeAdapter(String::class.java, FlexibleStringDeserializer())
+            .create()
+        val client = OkHttpClient.Builder()
+            .addInterceptor(UserAgentInterceptor())
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .build()
         Retrofit.Builder()
             .baseUrl("https://world.openfoodfacts.org/")
-            .addConverterFactory(GsonConverterFactory.create())
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
             .create(OpenFoodFactsApi::class.java)
     }
@@ -56,11 +105,21 @@ enum class ProductCategory(val displayName: String) {
     UNKNOWN("Ürün türü doğrulanamadı")
 }
 
+enum class ProductLookupStatus {
+    FOUND,
+    NOT_FOUND,
+    INVALID_BARCODE,
+    NETWORK_ERROR,
+    SERVICE_UNAVAILABLE,
+    SOURCE_ERROR
+}
+
 data class ProductLookupResult(
     val barcode: String,
     val product: ProductData?,
     val category: ProductCategory,
     val source: String,
+    val status: ProductLookupStatus,
     val message: String? = null
 )
 
