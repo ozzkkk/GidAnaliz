@@ -61,6 +61,7 @@ import com.ozzkkk.gidanaliz.data.local.FoodProductEntity
 import com.ozzkkk.gidanaliz.data.local.GidAnalizDatabase
 import com.ozzkkk.gidanaliz.data.local.ScanHistoryWithProduct
 import com.ozzkkk.gidanaliz.data.local.toLookupResult
+import com.ozzkkk.gidanaliz.ingredients.IngredientJarPreview
 import com.ozzkkk.gidanaliz.nutrition.NutritionAnalyzer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -308,7 +309,7 @@ private fun GidAnalizApp() {
                         }
 
                         Text(
-                            "İlk kurulum • 0.5.0",
+                            "İlk kurulum • 0.6.0",
                             modifier = Modifier.padding(top = 20.dp),
                             style = MaterialTheme.typography.labelMedium
                         )
@@ -543,6 +544,7 @@ private fun ProductResultCard(
             Text("İçindekiler", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
             Text(it, modifier = Modifier.padding(top = 4.dp))
         } ?: Text("İçindekiler bilgisi bulunmuyor.", modifier = Modifier.padding(top = 10.dp))
+        IngredientJarPreview(product.ingredientsText)
         product.allergens?.takeIf { it.isNotBlank() }?.let {
             Text("Alerjen bilgisi: $it", modifier = Modifier.padding(top = 8.dp))
         } ?: Text("Alerjen bilgisi belirtilmemiş; bu, alerjen yok demek değildir.", modifier = Modifier.padding(top = 8.dp))
