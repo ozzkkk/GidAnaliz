@@ -750,78 +750,109 @@
     return MATERIAL_STYLES[material] || MATERIAL_STYLES.generic;
   }
 
-  const PACKAGE_CONTENT_TOP = 69;
-  const PACKAGE_CONTENT_BOTTOM = 444;
+  const PACKAGE_LOGICAL_WIDTH = 520;
+  const PACKAGE_LOGICAL_HEIGHT = 320;
+  const PACKAGE_CONTENT_LEFT = 70;
+  const PACKAGE_CONTENT_RIGHT = 450;
+  const PACKAGE_CONTENT_TOP = 88;
+  const PACKAGE_CONTENT_BOTTOM = 232;
+  const PACKAGE_CONTENT_WIDTH = PACKAGE_CONTENT_RIGHT - PACKAGE_CONTENT_LEFT;
+  const PACKAGE_CONTENT_CENTER_X = PACKAGE_LOGICAL_WIDTH / 2;
 
   function packageInteriorPath(context) {
     context.beginPath();
-    context.moveTo(82, 69);
-    context.lineTo(264, 69);
-    context.quadraticCurveTo(270, 69, 270, 77);
-    context.lineTo(270, 431);
-    context.quadraticCurveTo(270, 440, 263, 444);
-    context.lineTo(83, 444);
-    context.quadraticCurveTo(76, 440, 76, 431);
-    context.lineTo(76, 77);
-    context.quadraticCurveTo(76, 69, 82, 69);
+    context.moveTo(82, 88);
+    context.lineTo(438, 88);
+    context.quadraticCurveTo(450, 88, 450, 100);
+    context.lineTo(450, 220);
+    context.quadraticCurveTo(450, 232, 438, 232);
+    context.lineTo(82, 232);
+    context.quadraticCurveTo(70, 232, 70, 220);
+    context.lineTo(70, 100);
+    context.quadraticCurveTo(70, 88, 82, 88);
     context.closePath();
   }
 
   function packageOuterPath(context) {
     context.beginPath();
-    context.moveTo(80, 34);
-    context.lineTo(266, 34);
-    context.lineTo(279, 44);
-    context.lineTo(273, 52);
-    context.lineTo(283, 63);
-    context.lineTo(276, 72);
-    context.lineTo(276, 432);
-    context.lineTo(283, 445);
-    context.lineTo(274, 456);
-    context.lineTo(280, 475);
-    context.lineTo(66, 475);
-    context.lineTo(72, 456);
-    context.lineTo(63, 445);
-    context.lineTo(70, 432);
-    context.lineTo(70, 72);
-    context.lineTo(63, 63);
-    context.lineTo(73, 52);
-    context.lineTo(67, 44);
+    context.moveTo(18, 48);
+    context.lineTo(49, 48);
+    context.quadraticCurveTo(68, 48, 86, 66);
+    context.quadraticCurveTo(106, 86, 134, 86);
+    context.lineTo(386, 86);
+    context.quadraticCurveTo(414, 86, 434, 66);
+    context.quadraticCurveTo(452, 48, 471, 48);
+    context.lineTo(502, 48);
+    for (let index = 0; index <= 27; index += 1) {
+      const y = 56 + index * 8;
+      const x = index % 2 === 0 ? 506 : 498;
+      context.lineTo(x, y);
+    }
+    context.lineTo(471, 272);
+    context.quadraticCurveTo(452, 272, 434, 254);
+    context.quadraticCurveTo(414, 234, 386, 234);
+    context.lineTo(134, 234);
+    context.quadraticCurveTo(106, 234, 86, 254);
+    context.quadraticCurveTo(68, 272, 49, 272);
+    context.lineTo(18, 272);
+    for (let index = 0; index <= 27; index += 1) {
+      const y = 272 - index * 8;
+      const x = index % 2 === 0 ? 14 : 22;
+      context.lineTo(x, y);
+    }
     context.closePath();
   }
 
-  function packageTopSealPath(context) {
+  function packageLeftSealPath(context) {
     context.beginPath();
-    context.moveTo(80, 37);
-    context.lineTo(266, 37);
-    context.lineTo(275, 44);
-    context.lineTo(269, 52);
-    context.lineTo(278, 63);
-    context.lineTo(273, 68);
-    context.lineTo(73, 68);
-    context.lineTo(68, 63);
-    context.lineTo(77, 52);
-    context.lineTo(71, 44);
+    context.moveTo(18, 48);
+    context.lineTo(66, 48);
+    context.lineTo(70, 58);
+    context.lineTo(64, 66);
+    context.lineTo(70, 74);
+    context.lineTo(64, 82);
+    context.lineTo(70, 90);
+    context.lineTo(70, 230);
+    context.lineTo(64, 238);
+    context.lineTo(70, 246);
+    context.lineTo(64, 254);
+    context.lineTo(70, 262);
+    context.lineTo(66, 272);
+    context.lineTo(18, 272);
+    for (let index = 0; index <= 27; index += 1) {
+      const y = 272 - index * 8;
+      const x = index % 2 === 0 ? 14 : 22;
+      context.lineTo(x, y);
+    }
     context.closePath();
   }
 
-  function packageBottomSealPath(context) {
+  function packageRightSealPath(context) {
     context.beginPath();
-    context.moveTo(70, 444);
-    context.lineTo(276, 444);
-    context.lineTo(281, 445);
-    context.lineTo(272, 455);
-    context.lineTo(278, 466);
-    context.lineTo(273, 472);
-    context.lineTo(73, 472);
-    context.lineTo(68, 466);
-    context.lineTo(74, 455);
-    context.lineTo(65, 445);
+    context.moveTo(454, 48);
+    context.lineTo(502, 48);
+    for (let index = 0; index <= 27; index += 1) {
+      const y = 56 + index * 8;
+      const x = index % 2 === 0 ? 506 : 498;
+      context.lineTo(x, y);
+    }
+    context.lineTo(502, 272);
+    context.lineTo(454, 272);
+    context.lineTo(450, 262);
+    context.lineTo(456, 254);
+    context.lineTo(450, 246);
+    context.lineTo(456, 238);
+    context.lineTo(450, 230);
+    context.lineTo(450, 90);
+    context.lineTo(456, 82);
+    context.lineTo(450, 74);
+    context.lineTo(456, 66);
+    context.lineTo(450, 58);
     context.closePath();
   }
 
   function drawPackageBase(context) {
-    const surface = context.createLinearGradient(63, 0, 283, 0);
+    const surface = context.createLinearGradient(14, 0, 506, 0);
     surface.addColorStop(0, '#c7d1c8');
     surface.addColorStop(0.12, '#f0f4f0');
     surface.addColorStop(0.5, '#fcfdfc');
@@ -834,56 +865,53 @@
 
   function drawPackageFinish(context) {
     context.save();
-    const seal = context.createLinearGradient(66, 0, 280, 0);
+    const seal = context.createLinearGradient(14, 0, 506, 0);
     seal.addColorStop(0, '#d0d9d1');
     seal.addColorStop(0.5, '#f5f8f5');
     seal.addColorStop(1, '#d3ddd4');
-    packageTopSealPath(context);
+    packageLeftSealPath(context);
     context.fillStyle = seal;
     context.fill();
-    packageBottomSealPath(context);
+    packageRightSealPath(context);
     context.fillStyle = seal;
     context.fill();
 
     context.beginPath();
-    for (let index = 0; index <= 48; index += 1) {
-      const x = 76 + index * 4;
-      const y = 41 + (index % 2 ? 2.5 : 0);
-      if (index === 0) context.moveTo(x, y);
-      else context.lineTo(x, y);
+    for (let index = 0; index <= 27; index += 1) {
+      const y = 52 + index * 8;
+      context.moveTo(index % 2 === 0 ? 17 : 23, y);
+      context.lineTo(66, y + 3);
+      context.moveTo(index % 2 === 0 ? 503 : 497, y);
+      context.lineTo(454, y + 3);
     }
-    context.strokeStyle = 'rgba(112, 129, 115, 0.36)';
+    context.strokeStyle = 'rgba(112, 129, 115, 0.34)';
     context.lineWidth = 0.7;
     context.stroke();
-    context.beginPath();
-    for (let index = 0; index <= 48; index += 1) {
-      const x = 76 + index * 4;
-      const y = 457 + (index % 2 ? 2.5 : 0);
-      if (index === 0) context.moveTo(x, y);
-      else context.lineTo(x, y);
-    }
-    context.stroke();
 
     context.beginPath();
-    context.moveTo(73, 69);
-    context.lineTo(273, 69);
-    context.moveTo(70, 444);
-    context.lineTo(276, 444);
-    context.moveTo(77, 78);
-    context.lineTo(77, 430);
-    context.moveTo(269, 78);
-    context.lineTo(269, 430);
-    context.strokeStyle = 'rgba(113, 129, 115, 0.38)';
+    context.moveTo(66, 73);
+    context.quadraticCurveTo(91, 73, 111, 91);
+    context.quadraticCurveTo(124, 103, 143, 103);
+    context.lineTo(377, 103);
+    context.quadraticCurveTo(396, 103, 409, 91);
+    context.quadraticCurveTo(429, 73, 454, 73);
+    context.moveTo(66, 247);
+    context.quadraticCurveTo(91, 247, 111, 229);
+    context.quadraticCurveTo(124, 217, 143, 217);
+    context.lineTo(377, 217);
+    context.quadraticCurveTo(396, 217, 409, 229);
+    context.quadraticCurveTo(429, 247, 454, 247);
+    context.strokeStyle = 'rgba(113, 129, 115, 0.34)';
     context.lineWidth = 1;
     context.stroke();
 
     packageInteriorPath(context);
-    context.strokeStyle = 'rgba(255, 255, 255, 0.62)';
-    context.lineWidth = 0.9;
+    context.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    context.lineWidth = 1;
     context.stroke();
     packageOuterPath(context);
-    context.strokeStyle = 'rgba(113, 129, 115, 0.72)';
-    context.lineWidth = 1.45;
+    context.strokeStyle = 'rgba(113, 129, 115, 0.76)';
+    context.lineWidth = 1.55;
     context.stroke();
     context.restore();
   }
@@ -907,11 +935,11 @@
     context.globalCompositeOperation = 'multiply';
     context.globalAlpha = textureKind === 'liquid' ? 0.76 : 0.84;
     context.fillStyle = pattern;
-    context.fillRect(42, yTop, 264, height);
+    context.fillRect(PACKAGE_CONTENT_LEFT, yTop, PACKAGE_CONTENT_WIDTH, height);
     context.globalCompositeOperation = 'source-atop';
     context.globalAlpha = 0.16;
     context.fillStyle = tint;
-    context.fillRect(42, yTop, 264, height);
+    context.fillRect(PACKAGE_CONTENT_LEFT, yTop, PACKAGE_CONTENT_WIDTH, height);
     context.restore();
     return true;
   }
@@ -920,13 +948,13 @@
     const style = materialStyle(material, ingredientName);
     const height = Math.max(0, yBottom - yTop);
     if (height <= 0.1) return;
-    const gradient = context.createLinearGradient(44, yTop, 302, yTop);
+    const gradient = context.createLinearGradient(PACKAGE_CONTENT_LEFT, yTop, PACKAGE_CONTENT_RIGHT, yTop);
     gradient.addColorStop(0, style.colors[1]);
     gradient.addColorStop(0.12, style.colors[0]);
     gradient.addColorStop(0.78, style.colors[2]);
     gradient.addColorStop(1, style.colors[1]);
     context.fillStyle = gradient;
-    context.fillRect(42, yTop, 264, height + 0.5);
+    context.fillRect(PACKAGE_CONTENT_LEFT, yTop, PACKAGE_CONTENT_WIDTH, height + 0.5);
     const textureKind = textureOverride || (
       material === 'water' ? 'sparkling'
         : material === 'cocoa' ? 'cola'
@@ -944,10 +972,10 @@
 
     if (liquidAppearance) {
       context.fillStyle = `${style.colors[0]}55`;
-      context.fillRect(46, yTop, 254, Math.max(1.5, height * 0.36));
+      context.fillRect(PACKAGE_CONTENT_LEFT + 4, yTop, PACKAGE_CONTENT_WIDTH - 8, Math.max(1.5, height * 0.36));
       context.beginPath();
-      context.moveTo(45, yTop + Math.min(3, height / 3));
-      for (let x = 45; x <= 303; x += 14) {
+      context.moveTo(PACKAGE_CONTENT_LEFT + 2, yTop + Math.min(3, height / 3));
+      for (let x = PACKAGE_CONTENT_LEFT + 2; x <= PACKAGE_CONTENT_RIGHT - 2; x += 14) {
         context.quadraticCurveTo(x + 5, yTop - Math.min(3, height / 5), x + 12, yTop + Math.min(2, height / 5));
       }
       context.strokeStyle = `${style.colors[2]}aa`;
@@ -955,11 +983,11 @@
       context.stroke();
     } else if (!hasTexture) {
       const random = seededRandom(seed * 997 + Math.round(yTop * 10));
-      const availableArea = 255 * height;
+      const availableArea = PACKAGE_CONTENT_WIDTH * height;
       const divisor = style.kind === 'powder' ? 54 : style.kind === 'bran' ? 48 : style.kind === 'crystal' ? 48 : 105;
       const count = Math.min(650, Math.floor(availableArea / divisor));
       for (let index = 0; index < count; index += 1) {
-        const x = 48 + random() * 250;
+        const x = PACKAGE_CONTENT_LEFT + 4 + random() * (PACKAGE_CONTENT_WIDTH - 8);
         const y = yTop + random() * height;
         const radius = style.kind === 'powder'
           ? 0.45 + random() * 1.1
@@ -1002,7 +1030,7 @@
         context.strokeStyle = '#29462d88';
         context.lineWidth = 1;
         for (let index = 0; index < Math.min(26, Math.floor(height)); index += 1) {
-          const x = 50 + random() * 245;
+          const x = PACKAGE_CONTENT_LEFT + 8 + random() * (PACKAGE_CONTENT_WIDTH - 16);
           const y = yTop + random() * height;
           context.beginPath();
           context.moveTo(x, y);
@@ -1013,8 +1041,8 @@
     }
     if (!liquidAppearance) {
       context.beginPath();
-      context.moveTo(45, yTop + 0.5);
-      context.lineTo(302, yTop + 0.5);
+      context.moveTo(PACKAGE_CONTENT_LEFT + 2, yTop + 0.5);
+      context.lineTo(PACKAGE_CONTENT_RIGHT - 2, yTop + 0.5);
       context.strokeStyle = 'rgba(79, 65, 43, 0.2)';
       context.lineWidth = 1;
       context.stroke();
@@ -1027,34 +1055,6 @@
       fitted = fitted.slice(0, -1).trimEnd();
     }
     return fitted.length < String(text || '').trim().length ? `${fitted}…` : fitted;
-  }
-
-  function wrapCanvasText(context, text, maxWidth, maxLines) {
-    const words = String(text || '').split(/\s+/).filter(Boolean);
-    const lines = [];
-    let line = '';
-    for (let index = 0; index < words.length; index += 1) {
-      const candidate = line ? `${line} ${words[index]}` : words[index];
-      if (context.measureText(candidate).width <= maxWidth) {
-        line = candidate;
-        continue;
-      }
-      if (line) lines.push(line);
-      line = context.measureText(words[index]).width > maxWidth
-        ? fitCanvasText(context, words[index], maxWidth)
-        : words[index];
-      if (lines.length >= maxLines - 1 && index < words.length - 1) {
-        lines.push(fitCanvasText(context, [line, ...words.slice(index + 1)].join(' '), maxWidth));
-        return lines.slice(0, maxLines);
-      }
-    }
-    if (line) lines.push(line);
-    if (lines.length > maxLines) {
-      const kept = lines.slice(0, maxLines);
-      kept[maxLines - 1] = fitCanvasText(context, `${kept[maxLines - 1]} ${lines.slice(maxLines).join(' ')}`, maxWidth);
-      return kept;
-    }
-    return lines;
   }
 
   function drawRoundedLabel(context, x, y, width, height, radius) {
@@ -1071,56 +1071,30 @@
     context.closePath();
   }
 
-  function drawIngredientLabel(context, label, percent, centerY, layerHeight) {
-    const compact = layerHeight < 30;
-    const fontSize = Math.min(13, Math.max(compact ? 6 : 8.5, layerHeight * (compact ? 0.34 : 0.24)));
-    const lineHeight = fontSize * 1.15;
-    const maxTextWidth = 184;
+  function drawIngredientLabel(context, label, detail, centerY, layerHeight) {
     const displayName = core.formatLayerLabel(label);
-    const inlinePercent = compact && percent ? ` · ${percent}` : '';
-    const separatePercent = Boolean(percent) && !compact;
-    const verticalPadding = compact ? Math.max(1, Math.min(2, layerHeight * 0.08)) : 4;
+    const text = [displayName, detail].filter(Boolean).join(' · ');
+    const maxTextWidth = PACKAGE_CONTENT_WIDTH - 24;
+    const fontSize = Math.min(15, Math.max(7, layerHeight * 0.66));
     context.save();
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.font = `700 ${fontSize}px system-ui, sans-serif`;
-    const nameLines = wrapCanvasText(
-      context,
-      `${displayName}${inlinePercent}`,
-      maxTextWidth - 16,
-      !compact && layerHeight > 50 ? 2 : 1
-    );
-    const nameWidth = Math.max(...nameLines.map((line) => context.measureText(line).width), 0);
-    let percentSize = 0;
-    let percentWidth = 0;
-    if (separatePercent) {
-      percentSize = Math.max(7.5, fontSize * 0.77);
-      context.font = `600 ${percentSize}px system-ui, sans-serif`;
-      percentWidth = context.measureText(percent).width;
-    }
-    const contentWidth = Math.max(nameWidth, percentWidth);
-    const badgeWidth = Math.min(maxTextWidth, Math.max(62, contentWidth + 16));
-    const contentHeight = nameLines.length * lineHeight + (separatePercent ? percentSize * 1.25 + 2 : 0);
-    const badgeHeight = contentHeight + verticalPadding * 2;
-    const x = 173 - badgeWidth / 2;
+    const fittedText = fitCanvasText(context, text, maxTextWidth - 16);
+    const textWidth = context.measureText(fittedText).width;
+    const badgeWidth = Math.min(maxTextWidth, Math.max(72, textWidth + 18));
+    const badgeHeight = Math.max(6, Math.min(layerHeight - 1, fontSize + 5));
+    const x = PACKAGE_CONTENT_CENTER_X - badgeWidth / 2;
     const y = centerY - badgeHeight / 2;
 
-    drawRoundedLabel(context, x, y, badgeWidth, badgeHeight, 7);
+    drawRoundedLabel(context, x, y, badgeWidth, badgeHeight, 6);
     context.fillStyle = 'rgba(250, 252, 247, 0.88)';
     context.fill();
     context.strokeStyle = 'rgba(35, 76, 48, 0.34)';
     context.lineWidth = 0.8;
     context.stroke();
-
     context.fillStyle = '#26372c';
-    context.font = `700 ${fontSize}px system-ui, sans-serif`;
-    const firstBaseline = y + verticalPadding + lineHeight / 2;
-    nameLines.forEach((line, index) => context.fillText(line, 173, firstBaseline + index * lineHeight, badgeWidth - 12));
-    if (separatePercent) {
-      context.fillStyle = '#48674f';
-      context.font = `600 ${percentSize}px system-ui, sans-serif`;
-      context.fillText(percent, 173, y + badgeHeight - percentSize * 0.72 - verticalPadding * 0.65, badgeWidth - 12);
-    }
+    context.fillText(fittedText, PACKAGE_CONTENT_CENTER_X, centerY, badgeWidth - 14);
     context.restore();
   }
 
@@ -1133,8 +1107,8 @@
     const hasOpenFoodFactsEstimates = entries.some((entry) => entry.declaredPercent == null
       && core.ingredientPercent(entry)?.source === 'openfoodfacts-estimate');
     $('ingredient-package-subtitle').textContent = hasOpenFoodFactsEstimates
-      ? 'Ambalaj beyanları ve Open Food Facts tahminleri · dikey paket silüeti'
-      : 'Ambalajda beyan edilen yüzdeler ve kalan pay · dikey paket silüeti';
+      ? 'Ambalaj beyanları ve Open Food Facts tahminleri · yatay yastık paket şeması'
+      : 'Ambalajda beyan edilen yüzdeler ve kalan pay · yatay yastık paket şeması';
     const canvas = $('ingredient-package-canvas');
     const context = canvas.getContext('2d');
     const component = $('ingredient-package-component');
@@ -1143,8 +1117,8 @@
       updateProductVisualsVisibility();
       return;
     }
-    const logicalWidth = 346;
-    const logicalHeight = 517;
+    const logicalWidth = PACKAGE_LOGICAL_WIDTH;
+    const logicalHeight = PACKAGE_LOGICAL_HEIGHT;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(logicalWidth * pixelRatio) || canvas.height !== Math.round(logicalHeight * pixelRatio)) {
       canvas.width = Math.round(logicalWidth * pixelRatio);
@@ -1208,7 +1182,7 @@
     });
     context.restore();
     drawPackageFinish(context);
-    $('ingredient-package-accessible-description').textContent = `Dikey paket silüetindeki içerik katmanları alttan üste: ${accessibleLayers.join('; ')}.`;
+    $('ingredient-package-accessible-description').textContent = `Yatay yastık paket silüetindeki içerik katmanları alttan üste: ${accessibleLayers.join('; ')}.`;
 
     const declaredEntries = entries.filter((entry) => entry.declaredPercent != null);
     const estimatedEntries = entries.filter((entry) => entry.declaredPercent == null
@@ -1217,7 +1191,7 @@
     const quantifiedTotal = entries.reduce((sum, entry) => sum + (core.ingredientPercent(entry)?.value || 0), 0);
     const declaredTotal = declaredEntries.reduce((sum, entry) => sum + entry.declaredPercent, 0);
     const inconsistent = layers.some((layer) => layer.normalizedForDisplay);
-    const silhouetteCaveat = 'Dikey paket silüeti şematiktir; gerçek ürün ambalajının biçimini veya malzemelerin gerçek yoğunluğunu göstermez.';
+    const silhouetteCaveat = 'Yatay yastık paket silüeti gofret ambalajına benzer biçimde şematiktir; gerçek ambalajın baskısını veya tam ölçülerini, katman yükseklikleri de malzeme yoğunluğu ya da gerçek hacmi göstermez.';
     let note = '';
     if (!declaredEntries.length && !estimatedEntries.length) {
       note = `Bu kayıtta açık etiket yüzdesi veya Open Food Facts tahmini yok. Katmanlar eşit ve temsili gösterilir; gerçek oranı göstermez. ${silhouetteCaveat}`;
@@ -1357,9 +1331,9 @@
     }
 
     $('nutrition-package-title').textContent = 'Besin değerleri';
-    $('nutrition-package-subtitle').textContent = 'Yetişkin referans payı en düşük olan besin üstte · dikey paket silüeti';
-    const logicalWidth = 346;
-    const logicalHeight = 517;
+    $('nutrition-package-subtitle').textContent = 'Yetişkin referans payı en düşük olan besin üstte · yatay gofret paketi şeması';
+    const logicalWidth = PACKAGE_LOGICAL_WIDTH;
+    const logicalHeight = PACKAGE_LOGICAL_HEIGHT;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(logicalWidth * pixelRatio) || canvas.height !== Math.round(logicalHeight * pixelRatio)) {
       canvas.width = Math.round(logicalWidth * pixelRatio);
@@ -1403,8 +1377,8 @@
     });
     context.restore();
     drawPackageFinish(context);
-    $('nutrition-package-accessible-description').textContent = `Dikey paket silüetindeki besin katmanları yukarıdan aşağıya, yetişkin referans payı düşükten yükseğe: ${accessibleLayers.join('; ')}.`;
-    $('nutrition-visual-note').textContent = 'Yalnızca bildirilen besin değerleri gösterilir. Sıralama, kcal ve gram gibi farklı birimleri karşılaştırabilmek için yetişkin referans alım yüzdesine göredir. Katman yükseklikleri, renkleri ve dokuları temsildir. Paket silüeti şematiktir; gerçek ürün ambalajını veya ürün bileşimini temsil etmez. Bildirilmeyen değerler gösterilmez.';
+    $('nutrition-package-accessible-description').textContent = `Yatay yastık paket silüetindeki besin katmanları yukarıdan aşağıya, yetişkin referans payı düşükten yükseğe: ${accessibleLayers.join('; ')}.`;
+    $('nutrition-visual-note').textContent = 'Yalnızca bildirilen besin değerleri gösterilir. Sıralama, kcal ve gram gibi farklı birimleri karşılaştırabilmek için yetişkin referans alım yüzdesine göredir. Katman yükseklikleri, renkleri ve dokuları temsildir; ürün bileşimini veya malzeme yoğunluğunu göstermez. Yatay yastık paket silüeti gofret ambalajına benzer biçimde şematiktir; gerçek ürün ambalajının baskısını veya tam ölçülerini temsil etmez. Bildirilmeyen değerler gösterilmez.';
     renderNutritionPackageNote(items, packageQuantity);
     show(component, true);
     updateProductVisualsVisibility();

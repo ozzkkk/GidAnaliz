@@ -35,6 +35,7 @@ import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_BOTTOM_FRACTION
 import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION
 import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_TOP_FRACTION
 import com.ozzkkk.gidanaliz.ProductIngredientData
+import com.ozzkkk.gidanaliz.productPackageLayerCenterFractions
 import com.ozzkkk.gidanaliz.drawProductPackageBase
 import com.ozzkkk.gidanaliz.drawProductPackageFinish
 import com.ozzkkk.gidanaliz.nutrition.MaterialTextures
@@ -52,8 +53,8 @@ import java.util.Locale
 private val IngredientPackageCardShape = RoundedCornerShape(16.dp)
 
 /**
- * Vertical package silhouette with ingredient-specific textures and in-layer labels. Label-declared
- * percentages take priority; Open Food Facts estimates are marked approximate, while missing amounts stay unassigned.
+ * Horizontal pillow-wrapper silhouette with ingredient-specific textures and in-layer labels.
+ * Label-declared percentages take priority; Open Food Facts estimates are marked approximate, while missing amounts stay unassigned.
  */
 @Composable
 fun IngredientPackagePreview(
@@ -100,9 +101,9 @@ fun IngredientPackagePreview(
         )
         Text(
             if (compositionPlan.hasEstimatedPercentages) {
-                "Ambalaj beyanları ve Open Food Facts tahminleri · dikey paket şeması."
+                "Ambalaj beyanları ve Open Food Facts tahminleri · yatay gofret paketi şeması."
             } else {
-                "Ambalajda bildirilen yüzdeler ve kalan pay · dikey paket şeması."
+                "Ambalajda bildirilen yüzdeler ve kalan pay · yatay gofret paketi şeması."
             },
             modifier = Modifier.padding(top = 3.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -118,7 +119,7 @@ fun IngredientPackagePreview(
         ) {
             BoxWithConstraints(
                 modifier = Modifier
-                    .fillMaxWidth(0.9f)
+                    .fillMaxWidth(0.96f)
                     .aspectRatio(PRODUCT_PACKAGE_ASPECT_RATIO),
                 contentAlignment = Alignment.Center
             ) {
@@ -128,23 +129,13 @@ fun IngredientPackagePreview(
                 }
 
                 val layerCenters = remember(heightFractions) {
-                    var currentBottom = PRODUCT_PACKAGE_CONTENT_BOTTOM_FRACTION.toDouble()
-                    heightFractions.map { fraction ->
-                        val center = currentBottom - fraction / 2.0
-                        currentBottom -= fraction
-                        center.toFloat()
-                    }
+                    productPackageLayerCenterFractions(heightFractions, startAtBottom = true)
                 }
                 layers.forEachIndexed { index, layer ->
                     val fraction = heightFractions.getOrElse(index) { 0.0 }
                     val centerY = layerCenters.getOrElse(index) { 0.5f }
                     val layerHeightDp = maxHeight.value * PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION * fraction.toFloat()
-                    val compact = layerHeightDp < 30f
-                    val labelFontSize = if (compact) {
-                        (layerHeightDp * 0.34f).coerceIn(6f, 8.5f).sp
-                    } else {
-                        (layerHeightDp * 0.24f).coerceIn(8.5f, 13f).sp
-                    }
+                    val labelFontSize = (layerHeightDp * 0.56f).coerceIn(7f, 11f).sp
                     val rawLabel = if (layer.isRemainder && layer.groupedIngredientNames.isNotEmpty()) {
                         "${layer.label}: ${layer.groupedIngredientNames.joinToString(", ")}"
                     } else {
@@ -157,40 +148,25 @@ fun IngredientPackagePreview(
                         layer.estimatedPercent != null -> "≈ %${formatPercent(layer.estimatedPercent)}"
                         else -> null
                     }
-                    val inlinePercent = if (compact && percentText != null) " · $percentText" else ""
+                    val labelText = listOfNotNull(label, percentText).joinToString(" · ")
 
-                    Column(
+                    Text(
+                        text = labelText,
                         modifier = Modifier
                             .align(Alignment.Center)
                             .offset(y = maxHeight * (centerY - 0.5f))
-                            .widthIn(max = maxWidth * 0.52f)
-                            .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(7.dp))
-                            .border(1.dp, Color(0x57234C30), RoundedCornerShape(7.dp))
-                            .padding(horizontal = 8.dp, vertical = if (compact) 1.dp else 3.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = label + inlinePercent,
-                            color = Color(0xFF26372C),
-                            fontSize = labelFontSize,
-                            fontWeight = FontWeight.SemiBold,
-                            lineHeight = labelFontSize * 1.1f,
-                            textAlign = TextAlign.Center,
-                            maxLines = if (!compact && layerHeightDp > 50f) 2 else 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!compact) percentText?.let { percent ->
-                            Text(
-                                text = percent,
-                                color = Color(0xFF48674F),
-                                fontSize = (labelFontSize.value * 0.78f).coerceAtLeast(7.5f).sp,
-                                fontWeight = FontWeight.Medium,
-                                lineHeight = labelFontSize * 0.84f,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1
-                            )
-                        }
-                    }
+                            .widthIn(max = maxWidth * 0.7f)
+                            .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(6.dp))
+                            .border(1.dp, Color(0x57234C30), RoundedCornerShape(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 1.dp),
+                        color = Color(0xFF26372C),
+                        fontSize = labelFontSize,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = labelFontSize,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 Canvas(modifier = Modifier.fillMaxSize()) {
@@ -246,7 +222,7 @@ private fun explanationText(
     plan: IngredientCompositionPlan
 ): String {
     val origin = if (isUserEntered) "Girilen" else "Kaynakta"
-    val silhouetteNote = "Dikey paket silüeti şematiktir; gerçek ürün ambalajının biçimini veya malzemelerin gerçek yoğunluğunu göstermez."
+    val silhouetteNote = "Yatay yastık paket silüeti gofret ambalajına benzer biçimde şematiktir; gerçek ambalajın baskısını veya tam ölçülerini, katman yükseklikleri de malzeme yoğunluğu ya da gerçek hacmi göstermez."
     if (!plan.hasDeclaredPercentages && !plan.hasEstimatedPercentages) {
         return "$origin içindekiler bilgisinde açık etiket yüzdesi veya Open Food Facts tahmini yok. Katmanlar eşit ve temsili gösterilir; gerçek oranı göstermez. $silhouetteNote"
     }

@@ -118,7 +118,7 @@ input[type="radio"], input[type="checkbox"] { accent-color:var(--green); }
 .product-visuals .package-component { margin-top:0; }
 .package-heading { align-items:center; margin-bottom:8px; }
 .package-heading p { margin:4px 0 0; color:var(--muted); font-size:11px; }
-.package-stage { position:relative; width:min(100%, 290px); aspect-ratio:346 / 517; margin:6px auto 9px; background:#fff; border-radius:13px; overflow:hidden; }
+.package-stage { position:relative; width:min(100%, 460px); aspect-ratio:520 / 320; margin:6px auto 9px; background:#fff; border-radius:13px; overflow:hidden; }
 .package-stage canvas { position:absolute; inset:0; width:100%; height:100%; }
 .visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
 .package-note { margin:9px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }

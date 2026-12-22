@@ -7,21 +7,28 @@ const path = require('node:path');
 
 const site = path.join(__dirname, '..', 'docs');
 
-test('vertical package silhouettes, ingredient layers, nutrition layers and photo render in order', () => {
+test('horizontal pillow-pack silhouettes, ingredient layers, nutrition layers and photo render in order', () => {
   const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(site, 'app.js'), 'utf8');
   const nutritionIndex = html.indexOf('id="nutrition-package-component"');
   const ingredientIndex = html.indexOf('id="ingredient-package-component"');
   const photoIndex = html.indexOf('id="product-image-panel"');
   assert.ok(nutritionIndex >= 0 && nutritionIndex < ingredientIndex && ingredientIndex < photoIndex);
-  assert.match(html, /id="nutrition-package-canvas"[^>]+aria-describedby="nutrition-package-accessible-description"[^>]+aria-label="[^"]*dikey paket silüeti/);
-  assert.match(html, /id="ingredient-package-canvas"[^>]+aria-describedby="ingredient-package-accessible-description"[^>]+aria-label="[^"]*dikey paket silüeti/);
+  assert.match(html, /id="nutrition-package-canvas" width="520" height="320"[^>]+aria-describedby="nutrition-package-accessible-description"[^>]+aria-label="[^"]*yatay yastık paket silüeti/);
+  assert.match(html, /id="ingredient-package-canvas" width="520" height="320"[^>]+aria-describedby="ingredient-package-accessible-description"[^>]+aria-label="[^"]*yatay yastık paket silüeti/);
   assert.match(app, /function packageInteriorPath\(context\)/);
   assert.match(app, /function packageOuterPath\(context\)/);
+  assert.match(app, /function packageLeftSealPath\(context\)/);
+  assert.match(app, /function packageRightSealPath\(context\)/);
   assert.match(app, /function drawPackageBase\(context\)/);
   assert.match(app, /function drawPackageFinish\(context\)/);
-  assert.match(app, /const PACKAGE_CONTENT_TOP = 69/);
-  assert.match(app, /const PACKAGE_CONTENT_BOTTOM = 444/);
+  assert.match(app, /const PACKAGE_LOGICAL_WIDTH = 520/);
+  assert.match(app, /const PACKAGE_LOGICAL_HEIGHT = 320/);
+  assert.match(app, /const PACKAGE_CONTENT_LEFT = 70/);
+  assert.match(app, /const PACKAGE_CONTENT_RIGHT = 450/);
+  assert.match(app, /const PACKAGE_CONTENT_TOP = 88/);
+  assert.match(app, /const PACKAGE_CONTENT_BOTTOM = 232/);
+  assert.match(fs.readFileSync(path.join(site, 'styles.css'), 'utf8'), /aspect-ratio:520 \/ 320/);
   assert.match(app, /function drawIngredientLabel\(/);
   assert.match(app, /core\.buildIngredientCompositionLayers\(entries\)/);
   assert.match(app, /core\.ingredientCompositionHeightFractions\(layers\)/);
@@ -49,7 +56,7 @@ test('vertical package silhouettes, ingredient layers, nutrition layers and phot
   assert.match(app, /nutrition-liquid-texture\.jpg/);
   assert.match(app, /nutrition-sparkling-texture\.jpg/);
   assert.match(app, /nutrition-cola-texture\.jpg/);
-  assert.match(app, /Dikey paket silüeti şematiktir/);
+  assert.match(app, /Yatay yastık paket silüeti gofret ambalajına benzer biçimde şematiktir/);
   assert.match(app, /renderProductPhoto\(normalized, generation\)/);
   assert.doesNotMatch(html, /kavanoz|ingredient_jar_overlay|jar-component/i);
   assert.doesNotMatch(app, /kavanoz|jarInteriorPath|renderJar|renderNutritionJar/i);
