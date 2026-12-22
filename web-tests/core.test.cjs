@@ -93,6 +93,36 @@ test('product photo candidates prefer front imagery, language variants and safe 
   ]);
 });
 
+test('nutrition jar sorts the lowest adult-reference share at the top and sizes reported layers', () => {
+  const layers = core.buildNutritionJarLayers([
+    { id: 'energy', label: 'Enerji', amount: 334, unit: 'kcal', basis: '100g', referencePercent: 16.7, order: 0 },
+    { id: 'fat', label: 'Yağ', amount: 1.5, unit: 'g', basis: '100g', referencePercent: 1.5 / 70 * 100, order: 1 },
+    { id: 'saturatedFat', label: 'Doymuş yağ', amount: 0.4, unit: 'g', basis: '100g', referencePercent: 2, order: 2 },
+    { id: 'carbohydrates', label: 'Karbonhidrat', amount: 62, unit: 'g', basis: '100g', referencePercent: 62 / 260 * 100, order: 3 },
+    { id: 'sugars', label: 'Şekerler', amount: 1, unit: 'g', basis: '100g', referencePercent: 1 / 90 * 100, order: 4 },
+    { id: 'proteins', label: 'Protein', amount: 9, unit: 'g', basis: '100g', referencePercent: 18, order: 5 },
+    { id: 'salt', label: 'Tuz', amount: 1, unit: 'g', basis: '100g', referencePercent: 1 / 6 * 100, order: 6 },
+    { id: 'missing', label: 'Eksik', amount: null, unit: 'g', basis: '100g', referencePercent: null, order: 7 }
+  ]);
+
+  assert.deepEqual(layers.map((layer) => layer.id), [
+    'sugars', 'saturatedFat', 'fat', 'salt', 'energy', 'proteins', 'carbohydrates'
+  ]);
+  const heights = core.nutritionJarHeightFractions(layers);
+  assert.equal(heights.length, 7);
+  assert.ok(Math.abs(heights.reduce((sum, height) => sum + height, 0) - 1) < 1e-12);
+  assert.ok(heights[0] >= 0.11);
+  assert.ok(heights[0] < heights[heights.length - 1]);
+});
+
+test('all-zero nutrition jar layers remain visible with equal illustrative heights', () => {
+  const layers = core.buildNutritionJarLayers([
+    { id: 'fat', label: 'Yağ', amount: 0, unit: 'g', basis: '100g', referencePercent: 0, order: 1 },
+    { id: 'sugars', label: 'Şekerler', amount: 0, unit: 'g', basis: '100g', referencePercent: 0, order: 4 }
+  ]);
+  assert.deepEqual(core.nutritionJarHeightFractions(layers), [0.5, 0.5]);
+});
+
 test('photo candidate selection rejects unsafe URLs and handles missing product data', () => {
   assert.deepEqual(core.selectProductPhotoUrls(null), []);
   assert.deepEqual(core.selectProductPhotoUrls({

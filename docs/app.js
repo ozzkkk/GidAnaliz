@@ -24,6 +24,7 @@
   let scanFrame = 0;
   let currentJarEntries = [];
   let currentJarLabels = [];
+  let currentJarMode = 'none';
 
   const resultCards = ['not-found-card', 'unsupported-card', 'manual-entry-card', 'product-card'];
 
@@ -140,6 +141,7 @@
     renderSequence += 1;
     currentJarEntries = [];
     currentJarLabels = [];
+    currentJarMode = 'none';
     resetProductVisuals();
     hideResultCards();
     $('ingredients-text').textContent = '';
@@ -392,17 +394,28 @@
     list.replaceChildren();
     const nutrition = normalized.nutrition || {};
     const manualBasis = normalized.nutritionBasis || '100g';
-    let count = 0;
-    NUTRIENT_DEFINITIONS.forEach((definition) => {
+    const reported = [];
+    NUTRIENT_DEFINITIONS.forEach((definition, order) => {
       const measurement = findNutrientMeasurement(nutrition, definition, normalized.isManual, manualBasis);
-      if (appendNutritionItem(list, definition, measurement)) count += 1;
+      if (!measurement) return;
+      appendNutritionItem(list, definition, measurement);
+      reported.push({
+        id: definition.key,
+        label: definition.label,
+        amount: measurement.amount,
+        unit: definition.unit,
+        basis: measurement.basis,
+        referencePercent: (measurement.amount / definition.reference) * 100,
+        order
+      });
     });
-    if (count) {
+    if (reported.length) {
       $('nutrition-section').querySelector('.field-help').textContent = 'Yüzdeler, AB 1169/2011 Ek XIII Bölüm B’deki yetişkin referans alımlarıyla 100 g veya 100 ml için yaklaşık karşılaştırmadır; kişiye özel hedef, üst sınır ya da sağlık önerisi değildir. Eksik değerler bilinmiyor kalır.';
       show($('nutrition-section'), true);
     } else {
       show($('nutrition-section'), false);
     }
+    return reported;
   }
 
   function renderAllergenNote(normalized) {
@@ -449,7 +462,7 @@
       $('delete-manual-button').dataset.offline = settings.offline ? 'true' : 'false';
       show($('delete-manual-button'), true);
     }
-    renderNutrition(product, normalized);
+    const nutritionItems = renderNutrition(product, normalized);
     renderAllergenNote(normalized);
 
     const sourceText = String(normalized.ingredients || normalized.ingredientsTr || '').trim();
@@ -462,9 +475,17 @@
       ? 'İçindekiler metni hazırlanıyor…'
       : 'İçindekiler bilgisi kaynağa eklenmemiş; eksik bilgi tahmin edilmez.';
     show($('product-card'), true);
-    show($('jar-component'), sourceEntries.length > 0);
+    if (nutritionItems.length > 0) {
+      currentJarMode = 'nutrition';
+      renderNutritionJar(nutritionItems);
+    } else if (sourceEntries.length > 0) {
+      currentJarMode = 'ingredients';
+      renderJar(sourceEntries, currentJarLabels);
+    } else {
+      currentJarMode = 'none';
+      show($('jar-component'), false);
+    }
     renderProductPhoto(normalized, generation);
-    if (sourceEntries.length > 0) renderJar(sourceEntries, currentJarLabels);
 
     if (!sourceText) {
       show($('toggle-original-button'), false);
@@ -516,6 +537,7 @@
 
   function clearProductFieldsOnly() {
     hideResultCards();
+    currentJarMode = 'none';
     resetProductVisuals();
     $('toggle-original-button').textContent = 'Kaynak metni göster';
     $('product-meta').replaceChildren();
@@ -537,7 +559,7 @@
     show($('toggle-original-button'), hasDifferentSource);
     show($('original-ingredients'), false);
     currentJarLabels = names.length ? names : currentJarEntries.map((entry) => entry.name);
-    if (currentJarEntries.length) renderJar(currentJarEntries, currentJarLabels);
+    if (currentJarMode === 'ingredients' && currentJarEntries.length) renderJar(currentJarEntries, currentJarLabels);
   }
 
   function splitLongText(text, maxLength) {
@@ -639,6 +661,15 @@
     honey: { colors: ['#c98320', '#9b5217', '#f2b747'], kind: 'liquid' },
     herb: { colors: ['#668550', '#385639', '#9ab46b'], kind: 'herb' },
     generic: { colors: ['#cba875', '#9b7950', '#e6c99a'], kind: 'grain' }
+  };
+  const NUTRITION_LAYER_MATERIALS = {
+    energy: 'honey',
+    fat: 'oil',
+    saturatedFat: 'cocoa',
+    carbohydrates: 'grain',
+    sugars: 'sugar',
+    proteins: 'dairy',
+    salt: 'salt'
   };
 
   function materialStyle(material, ingredientName) {
@@ -873,6 +904,8 @@
   }
 
   function renderJar(entries, labels) {
+    $('jar-title').textContent = 'İçerik kavanozu';
+    $('jar-subtitle').textContent = 'Her içerik adı kendi katmanının üzerinde gösterilir';
     const canvas = $('jar-canvas');
     const context = canvas.getContext('2d');
     if (!context || !entries.length) {
@@ -938,6 +971,63 @@
       note = 'Yalnızca etikette açıkça belirtilen yüzdeler kullanılır. Katmanlar alttan üste küçükten büyüğe sıralanır.';
     }
     $('jar-note').textContent = note;
+    show($('jar-component'), true);
+  }
+
+  function renderNutritionJar(items) {
+    const layers = core.buildNutritionJarLayers(items);
+    const canvas = $('jar-canvas');
+    const context = canvas.getContext('2d');
+    if (!context || !layers.length) {
+      show($('jar-component'), false);
+      return;
+    }
+
+    $('jar-title').textContent = 'Besin değerleri kavanozu';
+    $('jar-subtitle').textContent = 'Yetişkin referans payı en düşük olan besin üstte';
+    const logicalWidth = 346;
+    const logicalHeight = 517;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(logicalWidth * pixelRatio) || canvas.height !== Math.round(logicalHeight * pixelRatio)) {
+      canvas.width = Math.round(logicalWidth * pixelRatio);
+      canvas.height = Math.round(logicalHeight * pixelRatio);
+    }
+    context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    context.clearRect(0, 0, logicalWidth, logicalHeight);
+
+    const fractions = core.nutritionJarHeightFractions(layers);
+    const topLimit = 160;
+    const bottomLimit = 462;
+    const totalHeight = bottomLimit - topLimit;
+    const positions = [];
+    jarInteriorPath(context);
+    context.save();
+    context.clip();
+    let top = topLimit;
+    layers.forEach((layer, index) => {
+      const height = totalHeight * fractions[index];
+      const bottom = top + height;
+      const material = NUTRITION_LAYER_MATERIALS[layer.id] || 'generic';
+      drawIngredientLayer(context, top, bottom, material, index + 1, layer.label);
+      positions.push({ layer, top, height });
+      top = bottom;
+    });
+    context.restore();
+
+    jarInteriorPath(context);
+    context.save();
+    context.clip();
+    const accessibleLayers = [];
+    positions.forEach(({ layer, top: layerTop, height }) => {
+      const basis = layer.basis === '100ml' ? '100 ml' : '100 g';
+      const amount = `${formatNumber(layer.amount)} ${layer.unit} / ${basis}`;
+      const reference = `%${Math.round(layer.referencePercent)}`;
+      drawIngredientLabel(context, layer.label, `${amount} · ~${reference} RI`, layerTop + height / 2, height);
+      accessibleLayers.push(`${layer.label}, ${amount}, yetişkin referans alımının yaklaşık ${reference}’i`);
+    });
+    context.restore();
+    $('jar-accessible-description').textContent = `Besin kavanozu katmanları yukarıdan aşağıya, yetişkin referans payı düşükten yükseğe: ${accessibleLayers.join('; ')}.`;
+    $('jar-note').textContent = 'Yalnızca bildirilen değerler gösterilir. Sıralama, kcal ve gram gibi farklı birimleri karşılaştırabilmek için yetişkin referans alım yüzdesine göredir. Katman yükseklikleri okunabilirlik için temsili olup gerçek ürün bileşimini veya oranını göstermez.';
     show($('jar-component'), true);
   }
 

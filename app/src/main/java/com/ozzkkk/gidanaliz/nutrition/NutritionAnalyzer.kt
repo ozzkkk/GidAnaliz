@@ -25,7 +25,9 @@ data class NutrientAssessment(
     /** The basis reported by the source; null when amountPer100 is unknown. */
     val basis: NutrientBasis?,
     /** Approximate percentage of the adult reference intake for the same 100 g/ml. */
-    val referenceIntakePercent: Int?
+    val referenceIntakePercent: Int?,
+    /** Unrounded reference-intake share, used only to order visual comparisons consistently. */
+    val referenceIntakePercentExact: Double? = null
 )
 
 data class NutritionAnalysis(
@@ -100,14 +102,16 @@ object NutritionAnalyzer {
         val values = nutriments.orEmpty()
         val assessments = definitions.map { definition ->
             val measurement = readMeasurement(values, definition)
-            val percent = measurement?.amount?.let {
-                (it / definition.referenceIntake * 100.0).roundToInt()
+            val exactPercent = measurement?.amount?.let {
+                it / definition.referenceIntake * 100.0
             }
+            val percent = exactPercent?.roundToInt()
             NutrientAssessment(
                 id = definition.id,
                 amountPer100 = measurement?.amount,
                 basis = measurement?.basis,
-                referenceIntakePercent = percent
+                referenceIntakePercent = percent,
+                referenceIntakePercentExact = exactPercent
             )
         }
         return NutritionAnalysis(

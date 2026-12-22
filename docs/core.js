@@ -173,6 +173,41 @@
     });
   }
 
+  function buildNutritionJarLayers(items) {
+    if (!Array.isArray(items)) return [];
+    return items.map((item, index) => {
+      if (!item || typeof item !== 'object') return null;
+      const label = String(item.label || '').trim();
+      const amount = item.amount;
+      const referencePercent = item.referencePercent;
+      if (!label
+        || typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0
+        || typeof referencePercent !== 'number' || !Number.isFinite(referencePercent) || referencePercent < 0) return null;
+      return {
+        ...item,
+        label,
+        amount,
+        referencePercent,
+        order: Number.isInteger(item.order) ? item.order : index
+      };
+    }).filter(Boolean).sort((a, b) =>
+      a.referencePercent - b.referencePercent
+      || a.order - b.order
+      || String(a.id || '').localeCompare(String(b.id || ''))
+    );
+  }
+
+  function nutritionJarHeightFractions(layers) {
+    if (!Array.isArray(layers) || layers.length === 0) return [];
+    const count = layers.length;
+    const minimumFraction = Math.min(0.115, 0.8 / count);
+    const remainingFraction = 1 - minimumFraction * count;
+    const totalReferencePercent = layers.reduce((sum, layer) => sum + Math.max(0, layer.referencePercent || 0), 0);
+    return layers.map((layer) => minimumFraction + (totalReferencePercent > 0
+      ? remainingFraction * Math.max(0, layer.referencePercent || 0) / totalReferencePercent
+      : remainingFraction / count));
+  }
+
   function classifyMaterial(name) {
     const normalized = normalizeText(name);
     const words = new Set(normalized.split(/[^a-z0-9]+/).filter(Boolean));
@@ -328,6 +363,8 @@
     selectProductPhotoUrls,
     buildJarLayers,
     jarHeightFractions,
+    buildNutritionJarLayers,
+    nutritionJarHeightFractions,
     classifyMaterial,
     translateWithDictionary,
     detectSourceLanguage,
