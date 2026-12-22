@@ -11,7 +11,7 @@
     'categories', 'categories_tags', 'ingredients_text', 'ingredients_text_tr',
     'ingredients_text_with_allergens', 'allergens', 'allergens_tags', 'allergens_hierarchy',
     'nutriments', 'lc', 'lang', 'languages_tags',
-    'image_front_url', 'image_front_small_url', 'image_url'
+    'image_front_url', 'image_front_small_url', 'image_url', 'selected_images'
   ].join(',');
   const TRANSLATION_PRIVACY_NOTE = 'Open Food Facts’te Türkçe içerik yoksa yalnızca içindekiler metni makine çevirisi için MyMemory servisine iletilir; barkod ve ürün adı gönderilmez. Çeviriyi ambalajla karşılaştır.';
   const translationMemo = new Map();
@@ -315,9 +315,7 @@
       nutrition: product.nutriments || {},
       nutritionBasis: product.nutrition_data_per || '',
       metadata: product,
-      imageUrls: [product.image_front_url, product.image_front_small_url, product.image_url]
-        .map(core.safeProductImageUrl)
-        .filter((url, index, values) => url && values.indexOf(url) === index),
+      imageUrls: core.selectProductPhotoUrls(product),
       isManual: false
     };
   }

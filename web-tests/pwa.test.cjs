@@ -37,7 +37,7 @@ test('mobile HTML links the manifest, service worker script and Apple web-app me
   assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
   assert.match(html, /apple-mobile-web-app-capable" content="yes"/);
   assert.match(pwaScript, /serviceWorker\.register\('\.\/sw\.js'\)/);
-  assert.match(worker, /gidanaliz-shell-v3/);
+  assert.match(worker, /gidanaliz-shell-v4/);
   assert.match(worker, /request\.mode === 'navigate'/);
   assert.match(worker, /url\.origin !== BASE_URL\.origin/);
 });

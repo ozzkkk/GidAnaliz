@@ -13,6 +13,7 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 import java.lang.reflect.Type
 import java.net.URI
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class ProductApiResponse(
@@ -35,6 +36,7 @@ data class ProductData(
     @SerializedName("image_front_url") val imageFrontUrl: String? = null,
     @SerializedName("image_front_small_url") val imageFrontSmallUrl: String? = null,
     @SerializedName("image_url") val imageUrl: String? = null,
+    @SerializedName("selected_images") val selectedImages: Map<String, Map<String, Map<String, String>>>? = null,
     val nutriments: Map<String, Any?>? = null
 )
 
@@ -53,11 +55,30 @@ object ProductImageUrl {
         return uri.toASCIIString()
     }
 
-    fun from(product: ProductData): String? = listOf(
-        product.imageFrontUrl,
-        product.imageFrontSmallUrl,
-        product.imageUrl
-    ).firstNotNullOfOrNull { safe(it) }
+    fun candidates(product: ProductData): List<String> {
+        val candidates = mutableListOf<String?>()
+        val front = product.selectedImages?.get("front").orEmpty()
+        candidates += product.imageFrontUrl
+
+        fun appendLocalized(size: String) {
+            front[size].orEmpty().entries
+                .sortedWith(compareBy({ languagePriority(it.key) }, { it.key }))
+                .forEach { candidates += it.value }
+        }
+
+        listOf("display", "large", "400", "small", "thumb").forEach { appendLocalized(it) }
+        candidates += product.imageFrontSmallUrl
+        candidates += product.imageUrl
+        return candidates.mapNotNull(::safe).distinct()
+    }
+
+    fun from(product: ProductData): String? = candidates(product).firstOrNull()
+
+    private fun languagePriority(language: String): Int = when (language.lowercase(Locale.ROOT)) {
+        "en" -> 0
+        "tr" -> 1
+        else -> 2
+    }
 }
 
 interface OpenFoodFactsApi {
@@ -66,7 +87,7 @@ interface OpenFoodFactsApi {
         @Path("barcode") barcode: String,
         @Query("product_type") productType: String = "all",
         @Query("fields") fields: String =
-            "code,product_name,brands,quantity,categories,categories_tags,product_type,ingredients_text,allergens,image_front_url,image_front_small_url,image_url,nutriments"
+            "code,product_name,brands,quantity,categories,categories_tags,product_type,ingredients_text,allergens,image_front_url,image_front_small_url,image_url,selected_images,nutriments"
     ): ProductApiResponse
 }
 

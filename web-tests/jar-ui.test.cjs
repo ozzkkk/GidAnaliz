@@ -18,6 +18,7 @@ test('jar labels are drawn on their layers without a separate ingredient list', 
   assert.match(html, /id="product-visuals"/);
   assert.match(html, /id="product-image"/);
   assert.match(app, /'image_front_url'/);
-  assert.match(app, /core\.safeProductImageUrl/);
+  assert.match(app, /'selected_images'/);
+  assert.match(app, /core\.selectProductPhotoUrls\(product\)/);
   assert.match(app, /renderProductPhoto\(normalized, generation\)/);
 });

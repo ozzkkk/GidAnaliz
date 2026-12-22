@@ -118,6 +118,30 @@
     }
   }
 
+  function selectProductPhotoUrls(product) {
+    const data = product && typeof product === 'object' ? product : {};
+    const selectedFront = data.selected_images && data.selected_images.front;
+    const candidates = [data.image_front_url];
+    const languageRank = (language) => ({ en: 0, tr: 1 }[String(language).toLowerCase()] ?? 2);
+
+    ['display', 'large', '400', 'small', 'thumb'].forEach((size) => {
+      const variants = selectedFront && selectedFront[size];
+      if (typeof variants === 'string') {
+        candidates.push(variants);
+      } else if (variants && typeof variants === 'object' && !Array.isArray(variants)) {
+        Object.keys(variants)
+          .sort((a, b) => languageRank(a) - languageRank(b) || a.localeCompare(b))
+          .forEach((language) => {
+            if (typeof variants[language] === 'string') candidates.push(variants[language]);
+          });
+      }
+    });
+    candidates.push(data.image_front_small_url, data.image_url);
+    return candidates
+      .map(safeProductImageUrl)
+      .filter((url, index, urls) => url && urls.indexOf(url) === index);
+  }
+
   function buildJarLayers(entries) {
     const unmeasured = entries.filter((entry) => entry.declaredPercent == null).slice().reverse();
     const measured = entries
@@ -301,6 +325,7 @@
     formatTranslatedIngredients,
     formatJarLabel,
     safeProductImageUrl,
+    selectProductPhotoUrls,
     buildJarLayers,
     jarHeightFractions,
     classifyMaterial,

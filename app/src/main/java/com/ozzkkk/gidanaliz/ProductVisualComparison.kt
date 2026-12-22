@@ -16,7 +16,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,6 +27,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.ozzkkk.gidanaliz.ingredients.IngredientJarPreview
@@ -38,9 +42,15 @@ fun ProductVisualComparison(
     product: ProductData,
     isUserEntered: Boolean
 ) {
-    val imageUrl = remember(product.imageFrontUrl, product.imageFrontSmallUrl, product.imageUrl) {
-        ProductImageUrl.from(product)
+    val imageUrls = remember(
+        product.imageFrontUrl,
+        product.imageFrontSmallUrl,
+        product.imageUrl,
+        product.selectedImages
+    ) {
+        ProductImageUrl.candidates(product)
     }
+    val hasPhoto = imageUrls.isNotEmpty()
     val ingredientsText = product.ingredientsText
     val hasJar = remember(ingredientsText) {
         IngredientTextParser.parse(ingredientsText).isNotEmpty()
@@ -48,13 +58,13 @@ fun ProductVisualComparison(
     val productName = product.productName?.takeIf { it.isNotBlank() } ?: "Ürün"
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        if (maxWidth >= 600.dp && imageUrl != null && hasJar) {
+        if (maxWidth >= 600.dp && hasPhoto && hasJar) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                ProductPhotoCard(imageUrl, productName, Modifier.weight(1f))
+                ProductPhotoCard(imageUrls, productName, Modifier.weight(1f))
                 IngredientJarPreview(
                     ingredientsText = ingredientsText,
                     modifier = Modifier.weight(1f),
@@ -66,7 +76,7 @@ fun ProductVisualComparison(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (imageUrl != null) ProductPhotoCard(imageUrl, productName)
+                if (hasPhoto) ProductPhotoCard(imageUrls, productName)
                 if (hasJar) {
                     IngredientJarPreview(
                         ingredientsText = ingredientsText,
@@ -80,10 +90,12 @@ fun ProductVisualComparison(
 
 @Composable
 private fun ProductPhotoCard(
-    imageUrl: String,
+    imageUrls: List<String>,
     productName: String,
     modifier: Modifier = Modifier
 ) {
+    var imageIndex by remember(imageUrls) { mutableIntStateOf(0) }
+    val imageUrl = imageUrls.getOrNull(imageIndex) ?: return
     val context = LocalContext.current
     Column(
         modifier = modifier
@@ -122,6 +134,11 @@ private fun ProductPhotoCard(
                 contentDescription = "$productName ambalaj fotoğrafı",
                 modifier = Modifier.fillMaxSize().padding(8.dp),
                 contentScale = ContentScale.Fit,
+                onState = { state ->
+                    if (state is AsyncImagePainter.State.Error && imageIndex < imageUrls.lastIndex) {
+                        imageIndex += 1
+                    }
+                },
                 loading = {
                     CircularProgressIndicator(
                         modifier = Modifier.size(24.dp),
@@ -130,13 +147,21 @@ private fun ProductPhotoCard(
                     )
                 },
                 error = {
-                    Text(
-                        "Ürün fotoğrafı yüklenemedi.",
-                        modifier = Modifier.padding(16.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center
-                    )
+                    if (imageIndex < imageUrls.lastIndex) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = Color(0xFF237A4B),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            "Ürün fotoğrafı yüklenemedi.",
+                            modifier = Modifier.padding(16.dp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             )
         }

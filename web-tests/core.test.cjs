@@ -54,6 +54,60 @@ test('product photos are limited to HTTPS Open Food Facts image hosts', () => {
   assert.equal(core.safeProductImageUrl('not a URL'), null);
 });
 
+test('product photo candidates prefer front imagery, language variants and safe exact-barcode fallbacks', () => {
+  const image = (name) => `https://images.openfoodfacts.org/images/products/123/${name}.jpg`;
+  const front = image('front_en.400');
+  const displayTr = image('front_tr.400');
+  const displayFr = image('front_fr.400');
+  const largeEn = image('front_en');
+  const largeTr = image('front_tr');
+  const size400 = image('front_en.200');
+  const frontSmall = image('front_small');
+  const selectedSmall = image('front_en.100');
+  const thumb = image('front_en.50');
+  const fallback = image('front');
+
+  const candidates = core.selectProductPhotoUrls({
+    image_front_url: front,
+    image_front_small_url: frontSmall,
+    image_url: fallback,
+    selected_images: {
+      front: {
+        display: {
+          fr: displayFr,
+          tr: displayTr,
+          en: front
+        },
+        large: { tr: largeTr, en: largeEn },
+        400: { en: size400 },
+        small: { en: selectedSmall },
+        thumb: { en: thumb }
+      },
+      ingredients: { display: { en: image('ingredients_en.400') } }
+    }
+  });
+
+  assert.deepEqual(candidates, [
+    front, displayTr, displayFr, largeEn, largeTr, size400,
+    selectedSmall, thumb, frontSmall, fallback
+  ]);
+});
+
+test('photo candidate selection rejects unsafe URLs and handles missing product data', () => {
+  assert.deepEqual(core.selectProductPhotoUrls(null), []);
+  assert.deepEqual(core.selectProductPhotoUrls({
+    image_front_url: 'https://attacker.test/front.jpg',
+    selected_images: {
+      front: {
+        display: {
+          en: 'http://images.openfoodfacts.org/front.jpg',
+          tr: 'https://images.openfoodfacts.org/images/products/123/front_tr.400.jpg'
+        }
+      }
+    }
+  }), ['https://images.openfoodfacts.org/images/products/123/front_tr.400.jpg']);
+});
+
 test('all-unknown jar layers fill the full jar without inventing percentages', () => {
   const layers = core.buildJarLayers(core.parseIngredients('Flour, cocoa, salt'));
   const heights = core.jarHeightFractions(layers);
