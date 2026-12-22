@@ -7,28 +7,28 @@ const path = require('node:path');
 
 const site = path.join(__dirname, '..', 'docs');
 
-test('horizontal pillow-pack silhouettes, ingredient layers, nutrition layers and photo render in order', () => {
+test('vertical transparent glass vessels, ingredient layers, nutrition layers and photo render in order', () => {
   const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(site, 'app.js'), 'utf8');
+  const styles = fs.readFileSync(path.join(site, 'styles.css'), 'utf8');
   const nutritionIndex = html.indexOf('id="nutrition-package-component"');
   const ingredientIndex = html.indexOf('id="ingredient-package-component"');
   const photoIndex = html.indexOf('id="product-image-panel"');
   assert.ok(nutritionIndex >= 0 && nutritionIndex < ingredientIndex && ingredientIndex < photoIndex);
-  assert.match(html, /id="nutrition-package-canvas" width="520" height="320"[^>]+aria-describedby="nutrition-package-accessible-description"[^>]+aria-label="[^"]*yatay yastık paket silüeti/);
-  assert.match(html, /id="ingredient-package-canvas" width="520" height="320"[^>]+aria-describedby="ingredient-package-accessible-description"[^>]+aria-label="[^"]*yatay yastık paket silüeti/);
-  assert.match(app, /function packageInteriorPath\(context\)/);
-  assert.match(app, /function packageOuterPath\(context\)/);
-  assert.match(app, /function packageLeftSealPath\(context\)/);
-  assert.match(app, /function packageRightSealPath\(context\)/);
-  assert.match(app, /function drawPackageBase\(context\)/);
-  assert.match(app, /function drawPackageFinish\(context\)/);
-  assert.match(app, /const PACKAGE_LOGICAL_WIDTH = 520/);
-  assert.match(app, /const PACKAGE_LOGICAL_HEIGHT = 320/);
-  assert.match(app, /const PACKAGE_CONTENT_LEFT = 70/);
-  assert.match(app, /const PACKAGE_CONTENT_RIGHT = 450/);
-  assert.match(app, /const PACKAGE_CONTENT_TOP = 88/);
-  assert.match(app, /const PACKAGE_CONTENT_BOTTOM = 232/);
-  assert.match(fs.readFileSync(path.join(site, 'styles.css'), 'utf8'), /aspect-ratio:520 \/ 320/);
+  assert.match(html, /id="nutrition-package-canvas" width="346" height="517"[^>]+aria-describedby="nutrition-package-accessible-description"[^>]+aria-label="[^"]*dikey şeffaf cam kapta/);
+  assert.match(html, /id="ingredient-package-canvas" width="346" height="517"[^>]+aria-describedby="ingredient-package-accessible-description"[^>]+aria-label="[^"]*dikey şeffaf cam kapta/);
+  assert.match(app, /function glassVesselInteriorPath\(context\)/);
+  assert.match(app, /function glassVesselOuterPath\(context\)/);
+  assert.match(app, /function drawGlassVesselBase\(context\)/);
+  assert.match(app, /function drawGlassVesselFinish\(context\)/);
+  assert.match(app, /const GLASS_VESSEL_LOGICAL_WIDTH = 346/);
+  assert.match(app, /const GLASS_VESSEL_LOGICAL_HEIGHT = 517/);
+  assert.match(app, /const GLASS_VESSEL_CONTENT_LEFT = 64/);
+  assert.match(app, /const GLASS_VESSEL_CONTENT_RIGHT = 282/);
+  assert.match(app, /const GLASS_VESSEL_CONTENT_TOP = 104/);
+  assert.match(app, /const GLASS_VESSEL_CONTENT_BOTTOM = 454/);
+  assert.match(styles, /\.package-stage[^\n]*aspect-ratio:346 \/ 517/);
+  assert.match(styles, /\.product-image-stage[^\n]*aspect-ratio:346 \/ 517/);
   assert.match(app, /function drawIngredientLabel\(/);
   assert.match(app, /core\.buildIngredientCompositionLayers\(entries\)/);
   assert.match(app, /core\.ingredientCompositionHeightFractions\(layers\)/);
@@ -56,8 +56,8 @@ test('horizontal pillow-pack silhouettes, ingredient layers, nutrition layers an
   assert.match(app, /nutrition-liquid-texture\.jpg/);
   assert.match(app, /nutrition-sparkling-texture\.jpg/);
   assert.match(app, /nutrition-cola-texture\.jpg/);
-  assert.match(app, /Yatay yastık paket silüeti gofret ambalajına benzer biçimde şematiktir/);
+  assert.match(app, /Dikey düz şeffaf cam kap görseli şematiktir/);
   assert.match(app, /renderProductPhoto\(normalized, generation\)/);
-  assert.doesNotMatch(html, /kavanoz|ingredient_jar_overlay|jar-component/i);
-  assert.doesNotMatch(app, /kavanoz|jarInteriorPath|renderJar|renderNutritionJar/i);
+  assert.doesNotMatch(html, /yatay yastık paket|gofret ambalajı|ingredient_jar_overlay/i);
+  assert.doesNotMatch(app, /packageLeftSealPath|packageRightSealPath|zigzag/i);
 });

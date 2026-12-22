@@ -30,14 +30,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_ASPECT_RATIO
-import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_BOTTOM_FRACTION
-import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION
-import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_TOP_FRACTION
-import com.ozzkkk.gidanaliz.drawProductPackageBase
-import com.ozzkkk.gidanaliz.productPackageLayerCenterFractions
-import com.ozzkkk.gidanaliz.drawProductPackageFinish
-import com.ozzkkk.gidanaliz.productPackageInteriorPath
+import com.ozzkkk.gidanaliz.PRODUCT_GLASS_VESSEL_ASPECT_RATIO
+import com.ozzkkk.gidanaliz.PRODUCT_GLASS_VESSEL_CONTENT_BOTTOM_FRACTION
+import com.ozzkkk.gidanaliz.PRODUCT_GLASS_VESSEL_CONTENT_HEIGHT_FRACTION
+import com.ozzkkk.gidanaliz.PRODUCT_GLASS_VESSEL_CONTENT_TOP_FRACTION
+import com.ozzkkk.gidanaliz.drawProductGlassVesselBase
+import com.ozzkkk.gidanaliz.productGlassVesselLayerCenterFractions
+import com.ozzkkk.gidanaliz.drawProductGlassVesselFinish
+import com.ozzkkk.gidanaliz.productGlassVesselInteriorPath
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -79,7 +79,7 @@ fun NutritionPackagePreview(
             style = MaterialTheme.typography.titleSmall
         )
         Text(
-            "Yetişkin referans payı en düşük olan besin üstte · yatay gofret paketi şeması",
+            "Yetişkin referans payı en düşük olan besin üstte · dikey şeffaf cam kap şeması",
             modifier = Modifier.padding(top = 3.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
@@ -94,57 +94,76 @@ fun NutritionPackagePreview(
         ) {
             BoxWithConstraints(
                 modifier = Modifier
-                    .fillMaxWidth(0.96f)
-                    .aspectRatio(PRODUCT_PACKAGE_ASPECT_RATIO),
+                    .fillMaxWidth(0.9f)
+                    .aspectRatio(PRODUCT_GLASS_VESSEL_ASPECT_RATIO),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawProductPackageBase()
+                    drawProductGlassVesselBase()
                     drawNutritionPackageContents(layers, heightFractions, textures)
                 }
 
                 val layerCenters = remember(heightFractions) {
-                    productPackageLayerCenterFractions(heightFractions, startAtBottom = false)
+                    productGlassVesselLayerCenterFractions(heightFractions, startAtBottom = false)
                 }
                 layers.forEachIndexed { index, layer ->
                     val fraction = heightFractions.getOrElse(index) { 0.0 }
                     val centerY = layerCenters.getOrElse(index) { 0.5f }
-                    val layerHeightDp = maxHeight.value * PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION * fraction.toFloat()
+                    val layerHeightDp = maxHeight.value * PRODUCT_GLASS_VESSEL_CONTENT_HEIGHT_FRACTION * fraction.toFloat()
                     val assessment = layer.assessment
                     val amount = assessment.amountPer100 ?: 0.0
                     val basis = assessment.basis?.label.orEmpty()
                     val referencePercent = assessment.referenceIntakePercent
                         ?: layer.referenceIntakePercent.roundToInt()
                     val detail = "${formatAmount(amount)} ${assessment.id.unit} / $basis · ~%$referencePercent RI"
-                    val labelFontSize = (layerHeightDp * 0.54f).coerceIn(7f, 11f).sp
+                    val compact = layerHeightDp < 38f
+                    val labelFontSize = if (compact) {
+                        (layerHeightDp * 0.24f).coerceIn(7f, 9f).sp
+                    } else {
+                        (layerHeightDp * 0.22f).coerceIn(9f, 12f).sp
+                    }
 
-                    Text(
-                        text = "${assessment.id.label} · $detail",
+                    Column(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .offset(y = maxHeight * (centerY - 0.5f))
-                            .widthIn(max = maxWidth * 0.7f)
-                            .background(Color.White.copy(alpha = 0.91f), RoundedCornerShape(6.dp))
-                            .border(1.dp, Color(0x57234C30), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 1.dp),
-                        color = Color(0xFF26372C),
-                        fontSize = labelFontSize,
-                        fontWeight = FontWeight.SemiBold,
-                        lineHeight = labelFontSize,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                            .widthIn(max = maxWidth * 0.62f)
+                            .background(Color.White.copy(alpha = 0.91f), RoundedCornerShape(7.dp))
+                            .border(1.dp, Color(0x57234C30), RoundedCornerShape(7.dp))
+                            .padding(horizontal = 7.dp, vertical = if (compact) 1.dp else 3.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = assessment.id.label,
+                            color = Color(0xFF26372C),
+                            fontSize = labelFontSize,
+                            fontWeight = FontWeight.SemiBold,
+                            lineHeight = labelFontSize * 1.05f,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = detail,
+                            color = Color(0xFF48674F),
+                            fontSize = (labelFontSize.value * 0.76f).coerceAtLeast(6.5f).sp,
+                            fontWeight = FontWeight.Medium,
+                            lineHeight = labelFontSize * 0.82f,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
 
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawProductPackageFinish()
+                    drawProductGlassVesselFinish()
                 }
             }
         }
 
         Text(
-            "$sourceDescription besin değerleri gösterilir. Farklı birimler yetişkin referans alım yüzdesine göre karşılaştırılır; katman yükseklikleri okunabilirlik için temsili ve alt sınırlandırılmıştır, renkler ve dokular da temsildir. Katmanlar ürün bileşimini veya malzeme yoğunluğunu göstermez. Yatay yastık paket silüeti gofret ambalajına benzer biçimde şematiktir; gerçek ambalajın baskısını veya tam ölçülerini temsil etmez. Bildirilmeyen değerler gösterilmez.",
+            "$sourceDescription besin değerleri gösterilir. Farklı birimler yetişkin referans alım yüzdesine göre karşılaştırılır; katman yükseklikleri okunabilirlik için temsili ve alt sınırlandırılmıştır, renkler ve dokular da temsildir. Katmanlar gerçek besin miktarını, ürün bileşimini veya malzeme yoğunluğunu göstermez. Dikey, düz şeffaf cam kap çizimi şematiktir. Bildirilmeyen değerler gösterilmez.",
             modifier = Modifier.padding(top = 10.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
@@ -167,17 +186,17 @@ private fun DrawScope.drawNutritionPackageContents(
 ) {
     val width = size.width
     val height = size.height
-    val interior = productPackageInteriorPath(width, height)
+    val interior = productGlassVesselInteriorPath(width, height)
 
     clipPath(interior) {
         drawRect(
             color = Color(0xFFF7F5EF).copy(alpha = 0.38f),
-            topLeft = Offset(0f, height * PRODUCT_PACKAGE_CONTENT_TOP_FRACTION),
-            size = Size(width, height * PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION)
+            topLeft = Offset(0f, height * PRODUCT_GLASS_VESSEL_CONTENT_TOP_FRACTION),
+            size = Size(width, height * PRODUCT_GLASS_VESSEL_CONTENT_HEIGHT_FRACTION)
         )
 
-        val fillTop = height * PRODUCT_PACKAGE_CONTENT_TOP_FRACTION
-        val fillBottom = height * PRODUCT_PACKAGE_CONTENT_BOTTOM_FRACTION
+        val fillTop = height * PRODUCT_GLASS_VESSEL_CONTENT_TOP_FRACTION
+        val fillBottom = height * PRODUCT_GLASS_VESSEL_CONTENT_BOTTOM_FRACTION
         val fillHeight = fillBottom - fillTop
         var currentTop = fillTop
 

@@ -750,168 +750,109 @@
     return MATERIAL_STYLES[material] || MATERIAL_STYLES.generic;
   }
 
-  const PACKAGE_LOGICAL_WIDTH = 520;
-  const PACKAGE_LOGICAL_HEIGHT = 320;
-  const PACKAGE_CONTENT_LEFT = 70;
-  const PACKAGE_CONTENT_RIGHT = 450;
-  const PACKAGE_CONTENT_TOP = 88;
-  const PACKAGE_CONTENT_BOTTOM = 232;
-  const PACKAGE_CONTENT_WIDTH = PACKAGE_CONTENT_RIGHT - PACKAGE_CONTENT_LEFT;
-  const PACKAGE_CONTENT_CENTER_X = PACKAGE_LOGICAL_WIDTH / 2;
+  const GLASS_VESSEL_LOGICAL_WIDTH = 346;
+  const GLASS_VESSEL_LOGICAL_HEIGHT = 517;
+  const GLASS_VESSEL_CONTENT_LEFT = 64;
+  const GLASS_VESSEL_CONTENT_RIGHT = 282;
+  const GLASS_VESSEL_CONTENT_TOP = 104;
+  const GLASS_VESSEL_CONTENT_BOTTOM = 454;
+  const GLASS_VESSEL_CONTENT_WIDTH = GLASS_VESSEL_CONTENT_RIGHT - GLASS_VESSEL_CONTENT_LEFT;
+  const GLASS_VESSEL_CONTENT_CENTER_X = GLASS_VESSEL_LOGICAL_WIDTH / 2;
 
-  function packageInteriorPath(context) {
+  function glassVesselInteriorPath(context) {
     context.beginPath();
-    context.moveTo(82, 88);
-    context.lineTo(438, 88);
-    context.quadraticCurveTo(450, 88, 450, 100);
-    context.lineTo(450, 220);
-    context.quadraticCurveTo(450, 232, 438, 232);
-    context.lineTo(82, 232);
-    context.quadraticCurveTo(70, 232, 70, 220);
-    context.lineTo(70, 100);
-    context.quadraticCurveTo(70, 88, 82, 88);
+    context.moveTo(68, 104);
+    context.lineTo(278, 104);
+    context.quadraticCurveTo(282, 104, 282, 110);
+    context.lineTo(282, 444);
+    context.quadraticCurveTo(282, 454, 272, 454);
+    context.lineTo(74, 454);
+    context.quadraticCurveTo(64, 454, 64, 444);
+    context.lineTo(64, 110);
+    context.quadraticCurveTo(64, 104, 68, 104);
     context.closePath();
   }
 
-  function packageOuterPath(context) {
+  function glassVesselOuterPath(context) {
     context.beginPath();
-    context.moveTo(18, 48);
-    context.lineTo(49, 48);
-    context.quadraticCurveTo(68, 48, 86, 66);
-    context.quadraticCurveTo(106, 86, 134, 86);
-    context.lineTo(386, 86);
-    context.quadraticCurveTo(414, 86, 434, 66);
-    context.quadraticCurveTo(452, 48, 471, 48);
-    context.lineTo(502, 48);
-    for (let index = 0; index <= 27; index += 1) {
-      const y = 56 + index * 8;
-      const x = index % 2 === 0 ? 506 : 498;
-      context.lineTo(x, y);
-    }
-    context.lineTo(471, 272);
-    context.quadraticCurveTo(452, 272, 434, 254);
-    context.quadraticCurveTo(414, 234, 386, 234);
-    context.lineTo(134, 234);
-    context.quadraticCurveTo(106, 234, 86, 254);
-    context.quadraticCurveTo(68, 272, 49, 272);
-    context.lineTo(18, 272);
-    for (let index = 0; index <= 27; index += 1) {
-      const y = 272 - index * 8;
-      const x = index % 2 === 0 ? 14 : 22;
-      context.lineTo(x, y);
-    }
+    context.moveTo(61, 92);
+    context.lineTo(285, 92);
+    context.quadraticCurveTo(299, 92, 299, 107);
+    context.lineTo(299, 450);
+    context.quadraticCurveTo(299, 474, 275, 474);
+    context.lineTo(71, 474);
+    context.quadraticCurveTo(47, 474, 47, 450);
+    context.lineTo(47, 107);
+    context.quadraticCurveTo(47, 92, 61, 92);
     context.closePath();
   }
 
-  function packageLeftSealPath(context) {
-    context.beginPath();
-    context.moveTo(18, 48);
-    context.lineTo(66, 48);
-    context.lineTo(70, 58);
-    context.lineTo(64, 66);
-    context.lineTo(70, 74);
-    context.lineTo(64, 82);
-    context.lineTo(70, 90);
-    context.lineTo(70, 230);
-    context.lineTo(64, 238);
-    context.lineTo(70, 246);
-    context.lineTo(64, 254);
-    context.lineTo(70, 262);
-    context.lineTo(66, 272);
-    context.lineTo(18, 272);
-    for (let index = 0; index <= 27; index += 1) {
-      const y = 272 - index * 8;
-      const x = index % 2 === 0 ? 14 : 22;
-      context.lineTo(x, y);
-    }
-    context.closePath();
-  }
+  function drawGlassVesselBase(context) {
+    const glass = context.createLinearGradient(47, 0, 299, 0);
+    glass.addColorStop(0, 'rgba(166, 189, 191, 0.34)');
+    glass.addColorStop(0.08, 'rgba(245, 250, 250, 0.2)');
+    glass.addColorStop(0.5, 'rgba(255, 255, 255, 0.06)');
+    glass.addColorStop(0.92, 'rgba(242, 249, 249, 0.18)');
+    glass.addColorStop(1, 'rgba(153, 178, 180, 0.32)');
+    glassVesselOuterPath(context);
+    context.fillStyle = glass;
+    context.fill();
 
-  function packageRightSealPath(context) {
-    context.beginPath();
-    context.moveTo(454, 48);
-    context.lineTo(502, 48);
-    for (let index = 0; index <= 27; index += 1) {
-      const y = 56 + index * 8;
-      const x = index % 2 === 0 ? 506 : 498;
-      context.lineTo(x, y);
-    }
-    context.lineTo(502, 272);
-    context.lineTo(454, 272);
-    context.lineTo(450, 262);
-    context.lineTo(456, 254);
-    context.lineTo(450, 246);
-    context.lineTo(456, 238);
-    context.lineTo(450, 230);
-    context.lineTo(450, 90);
-    context.lineTo(456, 82);
-    context.lineTo(450, 74);
-    context.lineTo(456, 66);
-    context.lineTo(450, 58);
-    context.closePath();
-  }
-
-  function drawPackageBase(context) {
-    const surface = context.createLinearGradient(14, 0, 506, 0);
-    surface.addColorStop(0, '#c7d1c8');
-    surface.addColorStop(0.12, '#f0f4f0');
-    surface.addColorStop(0.5, '#fcfdfc');
-    surface.addColorStop(0.88, '#e7eee7');
-    surface.addColorStop(1, '#c4cfc5');
-    packageOuterPath(context);
-    context.fillStyle = surface;
+    glassVesselInteriorPath(context);
+    context.fillStyle = 'rgba(255, 255, 255, 0.045)';
     context.fill();
   }
 
-  function drawPackageFinish(context) {
+  function drawGlassVesselFinish(context) {
     context.save();
-    const seal = context.createLinearGradient(14, 0, 506, 0);
-    seal.addColorStop(0, '#d0d9d1');
-    seal.addColorStop(0.5, '#f5f8f5');
-    seal.addColorStop(1, '#d3ddd4');
-    packageLeftSealPath(context);
-    context.fillStyle = seal;
-    context.fill();
-    packageRightSealPath(context);
-    context.fillStyle = seal;
-    context.fill();
 
-    context.beginPath();
-    for (let index = 0; index <= 27; index += 1) {
-      const y = 52 + index * 8;
-      context.moveTo(index % 2 === 0 ? 17 : 23, y);
-      context.lineTo(66, y + 3);
-      context.moveTo(index % 2 === 0 ? 503 : 497, y);
-      context.lineTo(454, y + 3);
-    }
-    context.strokeStyle = 'rgba(112, 129, 115, 0.34)';
-    context.lineWidth = 0.7;
+    glassVesselOuterPath(context);
+    context.strokeStyle = 'rgba(104, 126, 128, 0.7)';
+    context.lineWidth = 1.65;
     context.stroke();
 
     context.beginPath();
-    context.moveTo(66, 73);
-    context.quadraticCurveTo(91, 73, 111, 91);
-    context.quadraticCurveTo(124, 103, 143, 103);
-    context.lineTo(377, 103);
-    context.quadraticCurveTo(396, 103, 409, 91);
-    context.quadraticCurveTo(429, 73, 454, 73);
-    context.moveTo(66, 247);
-    context.quadraticCurveTo(91, 247, 111, 229);
-    context.quadraticCurveTo(124, 217, 143, 217);
-    context.lineTo(377, 217);
-    context.quadraticCurveTo(396, 217, 409, 229);
-    context.quadraticCurveTo(429, 247, 454, 247);
-    context.strokeStyle = 'rgba(113, 129, 115, 0.34)';
-    context.lineWidth = 1;
+    context.moveTo(54, 110);
+    context.lineTo(54, 445);
+    context.moveTo(64, 116);
+    context.lineTo(64, 437);
+    context.moveTo(292, 110);
+    context.lineTo(292, 445);
+    context.moveTo(281, 116);
+    context.lineTo(281, 437);
+    context.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+    context.lineWidth = 2.1;
     context.stroke();
 
-    packageInteriorPath(context);
-    context.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(50, 449);
+    context.quadraticCurveTo(173, 467, 296, 449);
+    context.strokeStyle = 'rgba(104, 126, 128, 0.52)';
+    context.lineWidth = 1.2;
     context.stroke();
-    packageOuterPath(context);
-    context.strokeStyle = 'rgba(113, 129, 115, 0.76)';
-    context.lineWidth = 1.55;
+    context.beginPath();
+    context.moveTo(64, 452);
+    context.quadraticCurveTo(173, 461, 282, 452);
+    context.strokeStyle = 'rgba(255, 255, 255, 0.84)';
+    context.lineWidth = 0.8;
+    context.stroke();
+
+    const rim = context.createLinearGradient(0, 77, 0, 112);
+    rim.addColorStop(0, 'rgba(248, 252, 251, 0.86)');
+    rim.addColorStop(0.52, 'rgba(207, 222, 222, 0.75)');
+    rim.addColorStop(1, 'rgba(250, 253, 253, 0.9)');
+    context.beginPath();
+    context.ellipse(173, 94.5, 130, 17.5, 0, 0, Math.PI * 2);
+    context.fillStyle = rim;
+    context.fill();
+    context.strokeStyle = 'rgba(104, 126, 128, 0.66)';
+    context.lineWidth = 1.35;
+    context.stroke();
+
+    context.beginPath();
+    context.ellipse(173, 95, 118, 10, 0, 0, Math.PI * 2);
+    context.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+    context.lineWidth = 0.9;
     context.stroke();
     context.restore();
   }
@@ -935,11 +876,11 @@
     context.globalCompositeOperation = 'multiply';
     context.globalAlpha = textureKind === 'liquid' ? 0.76 : 0.84;
     context.fillStyle = pattern;
-    context.fillRect(PACKAGE_CONTENT_LEFT, yTop, PACKAGE_CONTENT_WIDTH, height);
+    context.fillRect(GLASS_VESSEL_CONTENT_LEFT, yTop, GLASS_VESSEL_CONTENT_WIDTH, height);
     context.globalCompositeOperation = 'source-atop';
     context.globalAlpha = 0.16;
     context.fillStyle = tint;
-    context.fillRect(PACKAGE_CONTENT_LEFT, yTop, PACKAGE_CONTENT_WIDTH, height);
+    context.fillRect(GLASS_VESSEL_CONTENT_LEFT, yTop, GLASS_VESSEL_CONTENT_WIDTH, height);
     context.restore();
     return true;
   }
@@ -948,13 +889,13 @@
     const style = materialStyle(material, ingredientName);
     const height = Math.max(0, yBottom - yTop);
     if (height <= 0.1) return;
-    const gradient = context.createLinearGradient(PACKAGE_CONTENT_LEFT, yTop, PACKAGE_CONTENT_RIGHT, yTop);
+    const gradient = context.createLinearGradient(GLASS_VESSEL_CONTENT_LEFT, yTop, GLASS_VESSEL_CONTENT_RIGHT, yTop);
     gradient.addColorStop(0, style.colors[1]);
     gradient.addColorStop(0.12, style.colors[0]);
     gradient.addColorStop(0.78, style.colors[2]);
     gradient.addColorStop(1, style.colors[1]);
     context.fillStyle = gradient;
-    context.fillRect(PACKAGE_CONTENT_LEFT, yTop, PACKAGE_CONTENT_WIDTH, height + 0.5);
+    context.fillRect(GLASS_VESSEL_CONTENT_LEFT, yTop, GLASS_VESSEL_CONTENT_WIDTH, height + 0.5);
     const textureKind = textureOverride || (
       material === 'water' ? 'sparkling'
         : material === 'cocoa' ? 'cola'
@@ -972,10 +913,10 @@
 
     if (liquidAppearance) {
       context.fillStyle = `${style.colors[0]}55`;
-      context.fillRect(PACKAGE_CONTENT_LEFT + 4, yTop, PACKAGE_CONTENT_WIDTH - 8, Math.max(1.5, height * 0.36));
+      context.fillRect(GLASS_VESSEL_CONTENT_LEFT + 4, yTop, GLASS_VESSEL_CONTENT_WIDTH - 8, Math.max(1.5, height * 0.36));
       context.beginPath();
-      context.moveTo(PACKAGE_CONTENT_LEFT + 2, yTop + Math.min(3, height / 3));
-      for (let x = PACKAGE_CONTENT_LEFT + 2; x <= PACKAGE_CONTENT_RIGHT - 2; x += 14) {
+      context.moveTo(GLASS_VESSEL_CONTENT_LEFT + 2, yTop + Math.min(3, height / 3));
+      for (let x = GLASS_VESSEL_CONTENT_LEFT + 2; x <= GLASS_VESSEL_CONTENT_RIGHT - 2; x += 14) {
         context.quadraticCurveTo(x + 5, yTop - Math.min(3, height / 5), x + 12, yTop + Math.min(2, height / 5));
       }
       context.strokeStyle = `${style.colors[2]}aa`;
@@ -983,11 +924,11 @@
       context.stroke();
     } else if (!hasTexture) {
       const random = seededRandom(seed * 997 + Math.round(yTop * 10));
-      const availableArea = PACKAGE_CONTENT_WIDTH * height;
+      const availableArea = GLASS_VESSEL_CONTENT_WIDTH * height;
       const divisor = style.kind === 'powder' ? 54 : style.kind === 'bran' ? 48 : style.kind === 'crystal' ? 48 : 105;
       const count = Math.min(650, Math.floor(availableArea / divisor));
       for (let index = 0; index < count; index += 1) {
-        const x = PACKAGE_CONTENT_LEFT + 4 + random() * (PACKAGE_CONTENT_WIDTH - 8);
+        const x = GLASS_VESSEL_CONTENT_LEFT + 4 + random() * (GLASS_VESSEL_CONTENT_WIDTH - 8);
         const y = yTop + random() * height;
         const radius = style.kind === 'powder'
           ? 0.45 + random() * 1.1
@@ -1030,7 +971,7 @@
         context.strokeStyle = '#29462d88';
         context.lineWidth = 1;
         for (let index = 0; index < Math.min(26, Math.floor(height)); index += 1) {
-          const x = PACKAGE_CONTENT_LEFT + 8 + random() * (PACKAGE_CONTENT_WIDTH - 16);
+          const x = GLASS_VESSEL_CONTENT_LEFT + 8 + random() * (GLASS_VESSEL_CONTENT_WIDTH - 16);
           const y = yTop + random() * height;
           context.beginPath();
           context.moveTo(x, y);
@@ -1041,8 +982,8 @@
     }
     if (!liquidAppearance) {
       context.beginPath();
-      context.moveTo(PACKAGE_CONTENT_LEFT + 2, yTop + 0.5);
-      context.lineTo(PACKAGE_CONTENT_RIGHT - 2, yTop + 0.5);
+      context.moveTo(GLASS_VESSEL_CONTENT_LEFT + 2, yTop + 0.5);
+      context.lineTo(GLASS_VESSEL_CONTENT_RIGHT - 2, yTop + 0.5);
       context.strokeStyle = 'rgba(79, 65, 43, 0.2)';
       context.lineWidth = 1;
       context.stroke();
@@ -1055,6 +996,34 @@
       fitted = fitted.slice(0, -1).trimEnd();
     }
     return fitted.length < String(text || '').trim().length ? `${fitted}…` : fitted;
+  }
+
+  function wrapCanvasText(context, text, maxWidth, maxLines) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (let index = 0; index < words.length; index += 1) {
+      const candidate = line ? `${line} ${words[index]}` : words[index];
+      if (context.measureText(candidate).width <= maxWidth) {
+        line = candidate;
+        continue;
+      }
+      if (line) lines.push(line);
+      line = context.measureText(words[index]).width > maxWidth
+        ? fitCanvasText(context, words[index], maxWidth)
+        : words[index];
+      if (lines.length >= maxLines - 1 && index < words.length - 1) {
+        lines.push(fitCanvasText(context, [line, ...words.slice(index + 1)].join(' '), maxWidth));
+        return lines.slice(0, maxLines);
+      }
+    }
+    if (line) lines.push(line);
+    if (lines.length > maxLines) {
+      const kept = lines.slice(0, maxLines);
+      kept[maxLines - 1] = fitCanvasText(context, `${kept[maxLines - 1]} ${lines.slice(maxLines).join(' ')}`, maxWidth);
+      return kept;
+    }
+    return lines;
   }
 
   function drawRoundedLabel(context, x, y, width, height, radius) {
@@ -1072,29 +1041,55 @@
   }
 
   function drawIngredientLabel(context, label, detail, centerY, layerHeight) {
+    const compact = layerHeight < 30;
+    const fontSize = Math.min(13, Math.max(compact ? 6 : 8.5, layerHeight * (compact ? 0.34 : 0.24)));
+    const lineHeight = fontSize * 1.15;
+    const maxTextWidth = GLASS_VESSEL_CONTENT_WIDTH - 24;
     const displayName = core.formatLayerLabel(label);
-    const text = [displayName, detail].filter(Boolean).join(' · ');
-    const maxTextWidth = PACKAGE_CONTENT_WIDTH - 24;
-    const fontSize = Math.min(15, Math.max(7, layerHeight * 0.66));
+    const inlineDetail = compact && detail ? ` · ${detail}` : '';
+    const separateDetail = Boolean(detail) && !compact;
+    const verticalPadding = compact ? Math.max(1, Math.min(2, layerHeight * 0.08)) : 4;
     context.save();
     context.textAlign = 'center';
     context.textBaseline = 'middle';
     context.font = `700 ${fontSize}px system-ui, sans-serif`;
-    const fittedText = fitCanvasText(context, text, maxTextWidth - 16);
-    const textWidth = context.measureText(fittedText).width;
-    const badgeWidth = Math.min(maxTextWidth, Math.max(72, textWidth + 18));
-    const badgeHeight = Math.max(6, Math.min(layerHeight - 1, fontSize + 5));
-    const x = PACKAGE_CONTENT_CENTER_X - badgeWidth / 2;
+    const nameLines = wrapCanvasText(
+      context,
+      `${displayName}${inlineDetail}`,
+      maxTextWidth - 16,
+      !compact && layerHeight > 50 ? 2 : 1
+    );
+    const nameWidth = Math.max(...nameLines.map((line) => context.measureText(line).width), 0);
+    let detailSize = 0;
+    let detailWidth = 0;
+    if (separateDetail) {
+      detailSize = Math.max(7.5, fontSize * 0.77);
+      context.font = `600 ${detailSize}px system-ui, sans-serif`;
+      detailWidth = context.measureText(detail).width;
+    }
+    const contentWidth = Math.max(nameWidth, detailWidth);
+    const badgeWidth = Math.min(maxTextWidth, Math.max(62, contentWidth + 16));
+    const contentHeight = nameLines.length * lineHeight + (separateDetail ? detailSize * 1.25 + 2 : 0);
+    const badgeHeight = contentHeight + verticalPadding * 2;
+    const x = GLASS_VESSEL_CONTENT_CENTER_X - badgeWidth / 2;
     const y = centerY - badgeHeight / 2;
 
-    drawRoundedLabel(context, x, y, badgeWidth, badgeHeight, 6);
+    drawRoundedLabel(context, x, y, badgeWidth, badgeHeight, 7);
     context.fillStyle = 'rgba(250, 252, 247, 0.88)';
     context.fill();
     context.strokeStyle = 'rgba(35, 76, 48, 0.34)';
     context.lineWidth = 0.8;
     context.stroke();
+
     context.fillStyle = '#26372c';
-    context.fillText(fittedText, PACKAGE_CONTENT_CENTER_X, centerY, badgeWidth - 14);
+    context.font = `700 ${fontSize}px system-ui, sans-serif`;
+    const firstBaseline = y + verticalPadding + lineHeight / 2;
+    nameLines.forEach((line, index) => context.fillText(line, GLASS_VESSEL_CONTENT_CENTER_X, firstBaseline + index * lineHeight, badgeWidth - 12));
+    if (separateDetail) {
+      context.fillStyle = '#48674f';
+      context.font = `600 ${detailSize}px system-ui, sans-serif`;
+      context.fillText(detail, GLASS_VESSEL_CONTENT_CENTER_X, y + badgeHeight - detailSize * 0.72 - verticalPadding * 0.65, badgeWidth - 12);
+    }
     context.restore();
   }
 
@@ -1107,8 +1102,8 @@
     const hasOpenFoodFactsEstimates = entries.some((entry) => entry.declaredPercent == null
       && core.ingredientPercent(entry)?.source === 'openfoodfacts-estimate');
     $('ingredient-package-subtitle').textContent = hasOpenFoodFactsEstimates
-      ? 'Ambalaj beyanları ve Open Food Facts tahminleri · yatay yastık paket şeması'
-      : 'Ambalajda beyan edilen yüzdeler ve kalan pay · yatay yastık paket şeması';
+      ? 'Ambalaj beyanları ve Open Food Facts tahminleri · dikey şeffaf cam kap şeması'
+      : 'Ambalajda beyan edilen yüzdeler ve kalan pay · dikey şeffaf cam kap şeması';
     const canvas = $('ingredient-package-canvas');
     const context = canvas.getContext('2d');
     const component = $('ingredient-package-component');
@@ -1117,8 +1112,8 @@
       updateProductVisualsVisibility();
       return;
     }
-    const logicalWidth = PACKAGE_LOGICAL_WIDTH;
-    const logicalHeight = PACKAGE_LOGICAL_HEIGHT;
+    const logicalWidth = GLASS_VESSEL_LOGICAL_WIDTH;
+    const logicalHeight = GLASS_VESSEL_LOGICAL_HEIGHT;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(logicalWidth * pixelRatio) || canvas.height !== Math.round(logicalHeight * pixelRatio)) {
       canvas.width = Math.round(logicalWidth * pixelRatio);
@@ -1126,16 +1121,16 @@
     }
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.clearRect(0, 0, logicalWidth, logicalHeight);
-    drawPackageBase(context);
+    drawGlassVesselBase(context);
 
     const layers = core.buildIngredientCompositionLayers(entries);
     const fractions = core.ingredientCompositionHeightFractions(layers);
-    const topLimit = PACKAGE_CONTENT_TOP;
-    const bottomLimit = PACKAGE_CONTENT_BOTTOM;
+    const topLimit = GLASS_VESSEL_CONTENT_TOP;
+    const bottomLimit = GLASS_VESSEL_CONTENT_BOTTOM;
     const totalHeight = bottomLimit - topLimit;
     const accessibleLayers = [];
     const layerPositions = [];
-    packageInteriorPath(context);
+    glassVesselInteriorPath(context);
     context.save();
     context.clip();
     let bottom = bottomLimit;
@@ -1148,7 +1143,7 @@
     });
     context.restore();
 
-    packageInteriorPath(context);
+    glassVesselInteriorPath(context);
     context.save();
     context.clip();
     layerPositions.forEach(({ layer, top, height }) => {
@@ -1181,8 +1176,8 @@
       }
     });
     context.restore();
-    drawPackageFinish(context);
-    $('ingredient-package-accessible-description').textContent = `Yatay yastık paket silüetindeki içerik katmanları alttan üste: ${accessibleLayers.join('; ')}.`;
+    drawGlassVesselFinish(context);
+    $('ingredient-package-accessible-description').textContent = `Dikey şeffaf cam kaptaki içerik katmanları alttan üste: ${accessibleLayers.join('; ')}.`;
 
     const declaredEntries = entries.filter((entry) => entry.declaredPercent != null);
     const estimatedEntries = entries.filter((entry) => entry.declaredPercent == null
@@ -1191,7 +1186,7 @@
     const quantifiedTotal = entries.reduce((sum, entry) => sum + (core.ingredientPercent(entry)?.value || 0), 0);
     const declaredTotal = declaredEntries.reduce((sum, entry) => sum + entry.declaredPercent, 0);
     const inconsistent = layers.some((layer) => layer.normalizedForDisplay);
-    const silhouetteCaveat = 'Yatay yastık paket silüeti gofret ambalajına benzer biçimde şematiktir; gerçek ambalajın baskısını veya tam ölçülerini, katman yükseklikleri de malzeme yoğunluğu ya da gerçek hacmi göstermez.';
+    const silhouetteCaveat = 'Dikey düz şeffaf cam kap görseli şematiktir; katman yükseklikleri gerçek miktarı, malzeme yoğunluğunu veya fiziksel dağılımı göstermez.';
     let note = '';
     if (!declaredEntries.length && !estimatedEntries.length) {
       note = `Bu kayıtta açık etiket yüzdesi veya Open Food Facts tahmini yok. Katmanlar eşit ve temsili gösterilir; gerçek oranı göstermez. ${silhouetteCaveat}`;
@@ -1331,9 +1326,9 @@
     }
 
     $('nutrition-package-title').textContent = 'Besin değerleri';
-    $('nutrition-package-subtitle').textContent = 'Yetişkin referans payı en düşük olan besin üstte · yatay gofret paketi şeması';
-    const logicalWidth = PACKAGE_LOGICAL_WIDTH;
-    const logicalHeight = PACKAGE_LOGICAL_HEIGHT;
+    $('nutrition-package-subtitle').textContent = 'Yetişkin referans payı en düşük olan besin üstte · dikey şeffaf cam kap şeması';
+    const logicalWidth = GLASS_VESSEL_LOGICAL_WIDTH;
+    const logicalHeight = GLASS_VESSEL_LOGICAL_HEIGHT;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(logicalWidth * pixelRatio) || canvas.height !== Math.round(logicalHeight * pixelRatio)) {
       canvas.width = Math.round(logicalWidth * pixelRatio);
@@ -1341,14 +1336,14 @@
     }
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.clearRect(0, 0, logicalWidth, logicalHeight);
-    drawPackageBase(context);
+    drawGlassVesselBase(context);
 
     const fractions = core.nutritionLayerHeightFractions(layers);
-    const topLimit = PACKAGE_CONTENT_TOP;
-    const bottomLimit = PACKAGE_CONTENT_BOTTOM;
+    const topLimit = GLASS_VESSEL_CONTENT_TOP;
+    const bottomLimit = GLASS_VESSEL_CONTENT_BOTTOM;
     const totalHeight = bottomLimit - topLimit;
     const positions = [];
-    packageInteriorPath(context);
+    glassVesselInteriorPath(context);
     context.save();
     context.clip();
     let top = topLimit;
@@ -1364,7 +1359,7 @@
     });
     context.restore();
 
-    packageInteriorPath(context);
+    glassVesselInteriorPath(context);
     context.save();
     context.clip();
     const accessibleLayers = [];
@@ -1376,9 +1371,9 @@
       accessibleLayers.push(`${layer.label}, ${amount}, yetişkin referans alımının yaklaşık ${reference}’i`);
     });
     context.restore();
-    drawPackageFinish(context);
-    $('nutrition-package-accessible-description').textContent = `Yatay yastık paket silüetindeki besin katmanları yukarıdan aşağıya, yetişkin referans payı düşükten yükseğe: ${accessibleLayers.join('; ')}.`;
-    $('nutrition-visual-note').textContent = 'Yalnızca bildirilen besin değerleri gösterilir. Sıralama, kcal ve gram gibi farklı birimleri karşılaştırabilmek için yetişkin referans alım yüzdesine göredir. Katman yükseklikleri, renkleri ve dokuları temsildir; ürün bileşimini veya malzeme yoğunluğunu göstermez. Yatay yastık paket silüeti gofret ambalajına benzer biçimde şematiktir; gerçek ürün ambalajının baskısını veya tam ölçülerini temsil etmez. Bildirilmeyen değerler gösterilmez.';
+    drawGlassVesselFinish(context);
+    $('nutrition-package-accessible-description').textContent = `Dikey şeffaf cam kaptaki besin katmanları yukarıdan aşağıya, yetişkin referans payı düşükten yükseğe: ${accessibleLayers.join('; ')}.`;
+    $('nutrition-visual-note').textContent = 'Yalnızca bildirilen besin değerleri gösterilir. Sıralama, kcal ve gram gibi farklı birimleri karşılaştırabilmek için yetişkin referans alım yüzdesine göredir. Katman yükseklikleri, renkleri ve dokuları temsildir; gerçek besin miktarını, ürün bileşimini veya malzeme yoğunluğunu göstermez. Dikey, düz şeffaf cam kap çizimi şematiktir. Bildirilmeyen değerler gösterilmez.';
     renderNutritionPackageNote(items, packageQuantity);
     show(component, true);
     updateProductVisualsVisibility();
