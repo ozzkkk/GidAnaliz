@@ -363,7 +363,7 @@ private fun GidAnalizApp() {
                         }
 
                         Text(
-                            "İlk kurulum • 0.6.1",
+                            "İlk kurulum • 0.6.2",
                             modifier = Modifier.padding(top = 20.dp),
                             style = MaterialTheme.typography.labelMedium
                         )

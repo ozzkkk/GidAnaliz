@@ -2,7 +2,7 @@
 
 Android için paketli gıda içerik ve besin analizi uygulaması.
 
-## Mevcut sürüm: 0.6.1
+## Mevcut sürüm: 0.6.2
 - CameraX ve ML Kit ile barkod tarama.
 - Open Food Facts API v3 üzerinden doğrulanmış barkod sorgusu.
 - Yalnızca gıda olduğu doğrulanmış ürünler gösterilir; gıda dışı veya türü belirsiz kayıtların ürün detayları listelenmez.

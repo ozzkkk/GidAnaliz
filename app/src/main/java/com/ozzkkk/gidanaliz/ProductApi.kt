@@ -53,7 +53,7 @@ interface OpenFoodFactsApi {
 private class UserAgentInterceptor : okhttp3.Interceptor {
     override fun intercept(chain: okhttp3.Interceptor.Chain): okhttp3.Response {
         val request = chain.request().newBuilder()
-            .header("User-Agent", "GidAnaliz/0.6.1 (Android)")
+            .header("User-Agent", "GidAnaliz/0.6.2 (Android)")
             .build()
         return chain.proceed(request)
     }
