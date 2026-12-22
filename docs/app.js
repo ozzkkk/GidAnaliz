@@ -86,6 +86,7 @@
     hideResultCards();
     $('ingredients-text').textContent = '';
     $('original-ingredients').textContent = '';
+    $('jar-accessible-description').textContent = '';
     $('translation-note').textContent = '';
     $('toggle-original-button').textContent = 'Kaynak metni göster';
     $('nutrition-list').replaceChildren();
@@ -564,18 +565,30 @@
   }
 
   const MATERIAL_STYLES = {
-    sugar: { colors: ['#f1d9a6', '#d5af6c', '#fff0cb'], kind: 'grain' },
+    sugar: { colors: ['#f1d9a6', '#d5af6c', '#fff0cb'], kind: 'granule' },
     oil: { colors: ['#e7bd35', '#c88d1b', '#f7d968'], kind: 'liquid' },
-    salt: { colors: ['#ede9df', '#c7c3b8', '#fffdf5'], kind: 'crystal' },
-    flour: { colors: ['#ead8b9', '#c4a883', '#f4e9d5'], kind: 'powder' },
+    salt: { colors: ['#fbfbf8', '#e1e4df', '#ffffff'], kind: 'crystal' },
+    yeast: { colors: ['#ead8b3', '#c5a36c', '#f7edd5'], kind: 'granule' },
+    flour: { colors: ['#f0e5cf', '#cfb995', '#fff8ea'], kind: 'powder' },
     grain: { colors: ['#c99a54', '#966a35', '#e4c17f'], kind: 'grain' },
     cocoa: { colors: ['#76503c', '#43291f', '#a77956'], kind: 'grain' },
-    dairy: { colors: ['#e9dfc9', '#c5b89c', '#fbf6e9'], kind: 'powder' },
+    dairy: { colors: ['#f4eddb', '#d2c5a8', '#fffaf0'], kind: 'powder' },
     water: { colors: ['#a6d1d2', '#6fa8ac', '#d5eeee'], kind: 'liquid' },
     honey: { colors: ['#c98320', '#9b5217', '#f2b747'], kind: 'liquid' },
     herb: { colors: ['#668550', '#385639', '#9ab46b'], kind: 'herb' },
     generic: { colors: ['#cba875', '#9b7950', '#e6c99a'], kind: 'grain' }
   };
+
+  function materialStyle(material, ingredientName) {
+    const name = core.normalizeText(ingredientName);
+    if (material === 'flour' && /(?:whole ?grain|wholemeal|tam tahilli|tam bugday|kepekli)/.test(name)) {
+      return { colors: ['#d8c197', '#9c754b', '#f0dfbf'], kind: 'bran' };
+    }
+    if (material === 'flour' && /(?:rye|cavdar)/.test(name)) {
+      return { colors: ['#e5d2af', '#b18e61', '#f6ead5'], kind: 'powder' };
+    }
+    return MATERIAL_STYLES[material] || MATERIAL_STYLES.generic;
+  }
 
   function jarInteriorPath(context) {
     context.beginPath();
@@ -601,8 +614,8 @@
     };
   }
 
-  function drawIngredientLayer(context, yTop, yBottom, material, seed) {
-    const style = MATERIAL_STYLES[material] || MATERIAL_STYLES.generic;
+  function drawIngredientLayer(context, yTop, yBottom, material, seed, ingredientName) {
+    const style = materialStyle(material, ingredientName);
     const height = Math.max(0, yBottom - yTop);
     if (height <= 0.1) return;
     const gradient = context.createLinearGradient(44, yTop, 302, yTop);
@@ -627,20 +640,46 @@
     } else {
       const random = seededRandom(seed * 997 + Math.round(yTop * 10));
       const availableArea = 255 * height;
-      const count = Math.min(500, Math.floor(availableArea / (style.kind === 'powder' ? 72 : 93)));
+      const divisor = style.kind === 'powder' ? 54 : style.kind === 'bran' ? 48 : style.kind === 'crystal' ? 48 : 105;
+      const count = Math.min(650, Math.floor(availableArea / divisor));
       for (let index = 0; index < count; index += 1) {
         const x = 48 + random() * 250;
         const y = yTop + random() * height;
-        const radius = style.kind === 'powder' ? 0.6 + random() * 1.2 : 1 + random() * 2.2;
-        context.globalAlpha = 0.18 + random() * 0.32;
-        context.fillStyle = random() > 0.52 ? style.colors[1] : style.colors[2];
+        const radius = style.kind === 'powder'
+          ? 0.45 + random() * 1.1
+          : style.kind === 'crystal'
+            ? 0.9 + random() * 1.4
+            : style.kind === 'bran'
+              ? 0.8 + random() * 1.7
+              : 0.75 + random() * 1.55;
+        context.globalAlpha = style.kind === 'crystal'
+          ? 0.62 + random() * 0.3
+          : style.kind === 'bran' && random() > 0.38
+            ? 0.54
+            : 0.18 + random() * 0.3;
+        context.fillStyle = style.kind === 'bran' && random() > 0.42
+          ? '#8e7049'
+          : (random() > 0.5 ? style.colors[1] : style.colors[2]);
         context.beginPath();
-        if (style.kind === 'grain' && random() > 0.42) {
-          context.ellipse(x, y, radius * 1.55, Math.max(0.5, radius * 0.7), random() * Math.PI, 0, Math.PI * 2);
+        if (style.kind === 'crystal') {
+          const angle = random() * Math.PI / 4;
+          context.save();
+          context.translate(x, y);
+          context.rotate(angle);
+          context.moveTo(0, -radius);
+          context.lineTo(radius * 0.75, 0);
+          context.lineTo(0, radius);
+          context.lineTo(-radius * 0.75, 0);
+          context.closePath();
+          context.fill();
+          context.restore();
+        } else if (['grain', 'granule', 'bran'].includes(style.kind)) {
+          context.ellipse(x, y, radius * (style.kind === 'bran' ? 1.8 : 1.5), Math.max(0.45, radius * 0.65), random() * Math.PI, 0, Math.PI * 2);
+          context.fill();
         } else {
           context.arc(x, y, radius, 0, Math.PI * 2);
+          context.fill();
         }
-        context.fill();
       }
       context.globalAlpha = 1;
       if (style.kind === 'herb' && height > 7) {
@@ -662,6 +701,109 @@
     context.strokeStyle = 'rgba(79, 65, 43, 0.2)';
     context.lineWidth = 1;
     context.stroke();
+  }
+
+  function fitCanvasText(context, text, maxWidth) {
+    let fitted = String(text || '').trim();
+    while (fitted.length > 1 && context.measureText(`${fitted}…`).width > maxWidth) {
+      fitted = fitted.slice(0, -1).trimEnd();
+    }
+    return fitted.length < String(text || '').trim().length ? `${fitted}…` : fitted;
+  }
+
+  function wrapCanvasText(context, text, maxWidth, maxLines) {
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (let index = 0; index < words.length; index += 1) {
+      const candidate = line ? `${line} ${words[index]}` : words[index];
+      if (context.measureText(candidate).width <= maxWidth) {
+        line = candidate;
+        continue;
+      }
+      if (line) lines.push(line);
+      line = context.measureText(words[index]).width > maxWidth
+        ? fitCanvasText(context, words[index], maxWidth)
+        : words[index];
+      if (lines.length >= maxLines - 1 && index < words.length - 1) {
+        lines.push(fitCanvasText(context, [line, ...words.slice(index + 1)].join(' '), maxWidth));
+        return lines.slice(0, maxLines);
+      }
+    }
+    if (line) lines.push(line);
+    if (lines.length > maxLines) {
+      const kept = lines.slice(0, maxLines);
+      kept[maxLines - 1] = fitCanvasText(context, `${kept[maxLines - 1]} ${lines.slice(maxLines).join(' ')}`, maxWidth);
+      return kept;
+    }
+    return lines;
+  }
+
+  function drawRoundedLabel(context, x, y, width, height, radius) {
+    context.beginPath();
+    context.moveTo(x + radius, y);
+    context.lineTo(x + width - radius, y);
+    context.quadraticCurveTo(x + width, y, x + width, y + radius);
+    context.lineTo(x + width, y + height - radius);
+    context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    context.lineTo(x + radius, y + height);
+    context.quadraticCurveTo(x, y + height, x, y + height - radius);
+    context.lineTo(x, y + radius);
+    context.quadraticCurveTo(x, y, x + radius, y);
+    context.closePath();
+  }
+
+  function drawIngredientLabel(context, label, percent, centerY, layerHeight) {
+    const compact = layerHeight < 30;
+    const fontSize = Math.min(13, Math.max(compact ? 6 : 8.5, layerHeight * (compact ? 0.34 : 0.24)));
+    const lineHeight = fontSize * 1.15;
+    const maxTextWidth = 194;
+    const displayName = core.formatJarLabel(label);
+    const inlinePercent = compact && percent ? ` · ${percent}` : '';
+    const separatePercent = Boolean(percent) && !compact;
+    const verticalPadding = compact ? Math.max(1, Math.min(2, layerHeight * 0.08)) : 4;
+    context.save();
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.font = `700 ${fontSize}px system-ui, sans-serif`;
+    const nameLines = wrapCanvasText(
+      context,
+      `${displayName}${inlinePercent}`,
+      maxTextWidth - 16,
+      !compact && layerHeight > 50 ? 2 : 1
+    );
+    const nameWidth = Math.max(...nameLines.map((line) => context.measureText(line).width), 0);
+    let percentSize = 0;
+    let percentWidth = 0;
+    if (separatePercent) {
+      percentSize = Math.max(7.5, fontSize * 0.77);
+      context.font = `600 ${percentSize}px system-ui, sans-serif`;
+      percentWidth = context.measureText(percent).width;
+    }
+    const contentWidth = Math.max(nameWidth, percentWidth);
+    const badgeWidth = Math.min(maxTextWidth, Math.max(62, contentWidth + 16));
+    const contentHeight = nameLines.length * lineHeight + (separatePercent ? percentSize * 1.25 + 2 : 0);
+    const badgeHeight = contentHeight + verticalPadding * 2;
+    const x = 173 - badgeWidth / 2;
+    const y = centerY - badgeHeight / 2;
+
+    drawRoundedLabel(context, x, y, badgeWidth, badgeHeight, 7);
+    context.fillStyle = 'rgba(250, 252, 247, 0.88)';
+    context.fill();
+    context.strokeStyle = 'rgba(35, 76, 48, 0.34)';
+    context.lineWidth = 0.8;
+    context.stroke();
+
+    context.fillStyle = '#26372c';
+    context.font = `700 ${fontSize}px system-ui, sans-serif`;
+    const firstBaseline = y + verticalPadding + lineHeight / 2;
+    nameLines.forEach((line, index) => context.fillText(line, 173, firstBaseline + index * lineHeight, badgeWidth - 12));
+    if (separatePercent) {
+      context.fillStyle = '#48674f';
+      context.font = `600 ${percentSize}px system-ui, sans-serif`;
+      context.fillText(percent, 173, y + badgeHeight - percentSize * 0.72 - verticalPadding * 0.65, badgeWidth - 12);
+    }
+    context.restore();
   }
 
   function percentLabel(value) {
@@ -690,6 +832,8 @@
     const topLimit = 160;
     const bottomLimit = 462;
     const totalHeight = bottomLimit - topLimit;
+    const accessibleLayers = [];
+    const layerPositions = [];
     jarInteriorPath(context);
     context.save();
     context.clip();
@@ -697,31 +841,24 @@
     layers.forEach((layer, index) => {
       const height = totalHeight * fractions[index];
       const top = bottom - height;
-      drawIngredientLayer(context, top, bottom, layer.material, index + 1);
+      drawIngredientLayer(context, top, bottom, layer.material, index + 1, layer.ingredient.name);
+      layerPositions.push({ layer, index, top, height });
       bottom = top;
     });
     context.restore();
 
-    const legend = $('ingredient-legend');
-    legend.replaceChildren();
-    layers.forEach((layer) => {
-      const listItem = document.createElement('li');
-      const swatch = document.createElement('span');
-      swatch.className = 'legend-swatch';
-      const colors = MATERIAL_STYLES[layer.material] || MATERIAL_STYLES.generic;
-      swatch.style.background = `linear-gradient(100deg, ${colors.colors[1]}, ${colors.colors[0]}, ${colors.colors[2]})`;
-      const name = document.createElement('span');
-      name.className = 'legend-name';
+    jarInteriorPath(context);
+    context.save();
+    context.clip();
+    layerPositions.forEach(({ layer, index, top, height }) => {
       const originalIndex = entries.indexOf(layer.ingredient);
-      name.textContent = labels[originalIndex] || layer.ingredient.name;
-      const percent = document.createElement('span');
-      percent.className = 'legend-percent';
-      percent.textContent = layer.hasDeclaredPercent
-        ? percentLabel(layer.ingredient.declaredPercent)
-        : 'Oran belirtilmedi';
-      listItem.append(swatch, name, percent);
-      legend.append(listItem);
+      const label = core.formatJarLabel(labels[originalIndex] || layer.ingredient.name);
+      const percent = layer.hasDeclaredPercent ? percentLabel(layer.ingredient.declaredPercent) : '';
+      drawIngredientLabel(context, label, percent, top + height / 2, height);
+      accessibleLayers.push(percent ? `${label}, ${percent}` : `${label}, oran belirtilmedi`);
     });
+    context.restore();
+    $('jar-accessible-description').textContent = `Kavanoz katmanları alttan üste: ${accessibleLayers.join('; ')}.`;
 
     const measuredCount = layers.filter((layer) => layer.hasDeclaredPercent).length;
     const unmeasuredCount = layers.length - measuredCount;

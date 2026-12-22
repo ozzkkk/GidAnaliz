@@ -34,6 +34,14 @@ test('jar layers order measured percentages low-to-high and keep unknown amounts
   assert.equal(heights[2] / heights[3], 0.25);
 });
 
+test('jar material names match salt, yeast and rye flour ingredients', () => {
+  assert.equal(core.classifyMaterial('tuz'), 'salt');
+  assert.equal(core.classifyMaterial('maya'), 'yeast');
+  assert.equal(core.classifyMaterial('çavdar_unu'), 'flour');
+  assert.equal(core.classifyMaterial('Tam tahıllı çavdar unu'), 'flour');
+  assert.equal(core.formatJarLabel('_çavdar_unu (29 g*)'), 'Çavdar unu (29 g*)');
+});
+
 test('all-unknown jar layers fill the full jar without inventing percentages', () => {
   const layers = core.buildJarLayers(core.parseIngredients('Flour, cocoa, salt'));
   const heights = core.jarHeightFractions(layers);

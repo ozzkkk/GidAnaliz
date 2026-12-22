@@ -102,12 +102,7 @@ input[type="radio"], input[type="checkbox"] { accent-color:var(--green); }
 .jar-heading p { margin:4px 0 0; color:var(--muted); font-size:11px; }
 .jar-stage { position:relative; width:min(100%, 290px); aspect-ratio:346 / 517; margin:6px auto 9px; background:#fff; border-radius:13px; overflow:hidden; }
 .jar-stage canvas, .jar-stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
-.ingredient-legend { display:grid; gap:0; margin:4px 0 0; padding:0; list-style:none; }
-.ingredient-legend li { display:flex; align-items:center; gap:8px; min-height:29px; border-bottom:1px solid #eaf0ea; color:#34453a; font-size:11px; }
-.ingredient-legend li:last-child { border-bottom:0; }
-.legend-swatch { width:23px; height:13px; flex:none; border-radius:5px; box-shadow:inset 0 0 3px #24392435; }
-.legend-name { flex:1; overflow:hidden; text-overflow:ellipsis; }
-.legend-percent { flex:none; color:#5e6c61; font-size:10px; }
+.visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
 .jar-note { margin:9px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
 .nutrition-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:12px 0 0; }
 .nutrition-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border-radius:10px; background:#f5f8f5; }

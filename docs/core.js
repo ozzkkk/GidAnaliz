@@ -87,6 +87,19 @@
     }).join('');
   }
 
+  function formatJarLabel(value) {
+    const label = String(value == null ? '' : value)
+      .replace(/_/g, ' ')
+      .replace(/`+/g, '')
+      .replace(/\s+/g, ' ')
+      .replace(/\s+([,;.:)])/g, '$1')
+      .replace(/^[,;.:\s]+|[,;.:\s]+$/g, '')
+      .trim();
+    if (!label) return 'İçerik';
+    const firstCharacter = label.slice(0, 1).toLocaleUpperCase('tr-TR');
+    return firstCharacter + label.slice(1);
+  }
+
   function buildJarLayers(entries) {
     const unmeasured = entries.filter((entry) => entry.declaredPercent == null).slice().reverse();
     const measured = entries
@@ -127,12 +140,13 @@
     if (has('sugar', 'sucre', 'zucker', 'zucchero', 'azucar', 'acucar', 'sakkaroz', 'sucrose', 'glucose', 'glikoz', 'glucose syrup', 'fructose', 'fruktoz', 'dextrose', 'dekstroz', 'maltose', 'maltodextrin')) return 'sugar';
     if (has('cocoa', 'cacao', 'kakao', 'chocolate', 'chocolat', 'schokolade', 'cioccolato', 'cikolata')) return 'cocoa';
     if (has('salt', 'sel', 'salz', 'sale', 'sal', 'tuz', 'sodium chloride', 'sodyum klorur')) return 'salt';
-    if (has('milk', 'lait', 'milch', 'latte', 'leche', 'leite', 'sut', 'cream', 'creme', 'krema', 'yogurt', 'yoghurt', 'yaourt', 'joghurt', 'cheese', 'fromage', 'kase', 'peynir', 'butter', 'beurre', 'butter', 'tereyagi', 'whey', 'serum')) return 'dairy';
+    if (has('milk', 'lait', 'milch', 'latte', 'leche', 'leite', 'sut', 'cream', 'creme', 'krema', 'yogurt', 'yoghurt', 'yaourt', 'joghurt', 'cheese', 'fromage', 'kase', 'peynir', 'butter', 'beurre', 'tereyagi', 'whey', 'serum')) return 'dairy';
     if (has('oil', 'huile', 'ol', 'olio', 'aceite', 'oleo', 'yag', 'olive oil', 'zeytinyagi', 'sunflower', 'aycicek', 'coconut', 'hindistan cevizi', 'vegetable oil', 'bitkisel yag', 'rapeseed')) return 'oil';
-    if (has('honey', 'miel', 'honig', 'miele', 'miel', 'bal', 'syrup', 'sirop', 'sirup', 'surup', 'molasses', 'melasse', 'pekmez')) return 'honey';
+    if (has('honey', 'miel', 'honig', 'miele', 'bal', 'syrup', 'sirop', 'sirup', 'surup', 'molasses', 'melasse', 'pekmez')) return 'honey';
     if (has('water', 'eau', 'wasser', 'acqua', 'agua', 'su')) return 'water';
-    if (has('flour', 'farine', 'mehl', 'farina', 'harina', 'farinha', 'un', 'starch', 'amidon', 'starke', 'fecule', 'nisasta', 'tapioca', 'manioc')) return 'flour';
-    if (has('rice', 'riz', 'reis', 'riso', 'arroz', 'pirinc', 'oat', 'oats', 'avoine', 'hafer', 'avena', 'yulaf', 'corn', 'mais', 'maize', 'misir', 'wheat', 'ble', 'weizen', 'trigo', 'bugday', 'barley', 'orge', 'gerste', 'cebada', 'arpa', 'grain', 'cereal', 'cereals', 'semolina', 'semoule', 'griess', 'irmik', 'quinoa', 'kinoa', 'sesame', 'sesam', 'susam')) return 'grain';
+    if (has('yeast', 'dry yeast', 'active dry yeast', 'instant yeast', 'baker yeast', 'levure', 'hefe', 'maya')) return 'yeast';
+    if (has('flour', 'farine', 'mehl', 'farina', 'harina', 'farinha', 'un', 'unu', 'rye flour', 'wholegrain flour', 'whole grain flour', 'cavdar unu', 'bugday unu', 'starch', 'amidon', 'starke', 'fecule', 'nisasta', 'tapioca', 'manioc')) return 'flour';
+    if (has('rye', 'cavdar', 'rice', 'riz', 'reis', 'riso', 'arroz', 'pirinc', 'oat', 'oats', 'avoine', 'hafer', 'avena', 'yulaf', 'corn', 'mais', 'maize', 'misir', 'wheat', 'ble', 'weizen', 'trigo', 'bugday', 'barley', 'orge', 'gerste', 'cebada', 'arpa', 'grain', 'cereal', 'cereals', 'semolina', 'semoule', 'griess', 'irmik', 'quinoa', 'kinoa', 'sesame', 'sesam', 'susam')) return 'grain';
     if (has('herb', 'herbs', 'spice', 'spices', 'epice', 'gewurz', 'baharat', 'parsley', 'persil', 'petersilie', 'maydanoz', 'basil', 'basilic', 'basilikum', 'feslegen', 'mint', 'menthe', 'minze', 'nane', 'thyme', 'thym', 'thymian', 'kekik')) return 'herb';
     return 'generic';
   }
@@ -267,6 +281,7 @@
     parsePercentSuffix,
     parseIngredients,
     formatTranslatedIngredients,
+    formatJarLabel,
     buildJarLayers,
     jarHeightFractions,
     classifyMaterial,

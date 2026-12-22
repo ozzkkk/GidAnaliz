@@ -8,6 +8,7 @@ enum class IngredientMaterial {
     SUGAR,
     OIL,
     SALT,
+    YEAST,
     FLOUR,
     GRAIN,
     COCOA,
@@ -93,8 +94,9 @@ object IngredientJarLayout {
             containsAny("oil", "yag", "yagi", "olive", "zeytin", "zeytinyagi", "sunflower", "aycicek", "coconut", "hindistan cevizi", "vegetable oil", "bitkisel yag") -> IngredientMaterial.OIL
             containsAny("honey", "bal", "syrup", "surup", "molasses", "pekmez") -> IngredientMaterial.HONEY
             containsAny("water", "su") -> IngredientMaterial.WATER
-            containsAny("flour", "un", "starch", "nisasta", "tapioca", "manioc") -> IngredientMaterial.FLOUR
-            containsAny("rice", "pirinc", "oat", "yulaf", "corn", "misir", "wheat", "bugday", "barley", "arpa", "grain", "cereal", "semolina", "irmik", "quinoa", "kinoa", "sesame", "susam") -> IngredientMaterial.GRAIN
+            containsAny("yeast", "dry yeast", "active dry yeast", "instant yeast", "baker yeast", "levure", "hefe", "maya") -> IngredientMaterial.YEAST
+            containsAny("rye flour", "wholegrain flour", "whole grain flour", "cavdar unu", "bugday unu", "flour", "un", "starch", "nisasta", "tapioca", "manioc") -> IngredientMaterial.FLOUR
+            containsAny("rye", "cavdar", "rice", "pirinc", "oat", "yulaf", "corn", "misir", "wheat", "bugday", "barley", "arpa", "grain", "cereal", "semolina", "irmik", "quinoa", "kinoa", "sesame", "susam") -> IngredientMaterial.GRAIN
             containsAny("herb", "spice", "baharat", "parsley", "maydanoz", "basil", "feslegen", "mint", "nane", "thyme", "kekik") -> IngredientMaterial.HERB
             else -> IngredientMaterial.GENERIC
         }

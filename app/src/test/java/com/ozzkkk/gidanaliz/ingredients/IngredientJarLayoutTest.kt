@@ -61,5 +61,8 @@ class IngredientJarLayoutTest {
         assertEquals(IngredientMaterial.SUGAR, IngredientJarLayout.build(listOf(IngredientEntry("Şeker"))).single().material)
         assertEquals(IngredientMaterial.OIL, IngredientJarLayout.build(listOf(IngredientEntry("Ayçiçek yağı"))).single().material)
         assertEquals(IngredientMaterial.GRAIN, IngredientJarLayout.build(listOf(IngredientEntry("Pirinç"))).single().material)
+        assertEquals(IngredientMaterial.SALT, IngredientJarLayout.build(listOf(IngredientEntry("Tuz"))).single().material)
+        assertEquals(IngredientMaterial.YEAST, IngredientJarLayout.build(listOf(IngredientEntry("instant yeast"))).single().material)
+        assertEquals(IngredientMaterial.FLOUR, IngredientJarLayout.build(listOf(IngredientEntry("çavdar unu"))).single().material)
     }
 }
