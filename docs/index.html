@@ -2,13 +2,22 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#237a4b">
-  <meta name="description" content="GıdAnaliz web önizlemesi: barkodla ürün bilgisi, Türkçe içindekiler ve yerel manuel ürün kaydı.">
-  <title>GıdAnaliz · Web önizleme</title>
+  <meta name="description" content="GıdAnaliz: barkodla ürün bilgisi, Türkçe içindekiler ve cihazda yerel kayıt.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="GıdAnaliz">
+  <title>GıdAnaliz · Gıda etiketi rehberi</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./assets/gidanaliz-icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/pwa-icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
   <script src="./core.js" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./pwa.js" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -17,8 +26,12 @@
         <span class="brand-mark" aria-hidden="true">G</span>
         <span class="brand-copy"><strong>GıdAnaliz</strong><small>Ürünü tanı, içeriğini anla</small></span>
       </a>
-      <span class="web-badge">Web önizleme</span>
+      <div class="topbar-actions">
+        <button id="install-button" class="button button-secondary install-button" type="button" aria-haspopup="dialog">Yükle</button>
+        <span class="web-badge">Mobil uygulama</span>
+      </div>
     </header>
+    <div id="offline-banner" class="offline-banner is-hidden" role="status" aria-live="polite">Çevrimdışısın. Uygulama kabuğu ve bu tarayıcıdaki yerel kayıtlar kullanılabilir; ürün araması ve makine çevirisi için internet gerekir.</div>
 
     <main>
       <section class="hero">
@@ -153,6 +166,17 @@
   </div>
   <dialog id="camera-dialog" class="camera-dialog">
     <div class="camera-content"><div class="camera-top"><h2>Barkodu tara</h2><button id="close-camera-button" class="icon-button" type="button" aria-label="Kamerayı kapat">×</button></div><video id="camera-video" playsinline muted></video><p id="camera-status" class="field-help">Barkodu kadrajda tut.</p></div>
+  </dialog>
+  <dialog id="install-dialog" class="camera-dialog install-dialog">
+    <div class="camera-content">
+      <div class="camera-top"><h2>GıdAnaliz’i ana ekrana ekle</h2><button id="close-install-button" class="icon-button" type="button" aria-label="Kurulum bilgisini kapat">×</button></div>
+      <p class="result-copy">Yükleme seçeneği tarayıcıya göre değişebilir:</p>
+      <ul class="install-instructions">
+        <li><strong>Android:</strong> tarayıcı menüsü ⋮ → “Uygulamayı yükle” veya “Ana ekrana ekle”.</li>
+        <li><strong>iPhone / iPad:</strong> Safari’de Paylaş → “Ana Ekrana Ekle”.</li>
+      </ul>
+      <p class="field-help">Kurulumdan sonra uygulama simgesini ana ekrandan açabilirsin. Ürün araması ve çeviri internet bağlantısı ister; manuel ürünlerin bu tarayıcıdaki kayıtları cihazda kalır.</p>
+    </div>
   </dialog>
 </body>
 </html>

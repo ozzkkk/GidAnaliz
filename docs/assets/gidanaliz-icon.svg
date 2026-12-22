@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#237a4b"/>
+  <defs>
+    <clipPath id="jar-body"><path d="M178 205h156v24c40 14 64 46 64 86v87c0 28-19 47-48 47H162c-29 0-48-19-48-47v-87c0-40 24-72 64-86z"/></clipPath>
+  </defs>
+  <rect x="177" y="155" width="158" height="78" rx="20" fill="#f4f8f4" stroke="#185c38" stroke-width="10"/>
+  <rect x="157" y="103" width="198" height="62" rx="16" fill="#a77a47" stroke="#185c38" stroke-width="10"/>
+  <path d="M178 205h156v24c40 14 64 46 64 86v87c0 28-19 47-48 47H162c-29 0-48-19-48-47v-87c0-40 24-72 64-86z" fill="#eff6ef" stroke="#185c38" stroke-width="12"/>
+  <g clip-path="url(#jar-body)">
+    <path d="M105 369h310v90H105z" fill="#76503c"/>
+    <path d="M105 333h310v36H105z" fill="#c99a54"/>
+    <path d="M105 301h310v32H105z" fill="#f1d9a6"/>
+    <path d="M105 274h310v27H105z" fill="#e7bd35"/>
+    <path d="M105 369h310" stroke="#ffffff" stroke-opacity=".45" stroke-width="5"/>
+    <path d="M105 333h310" stroke="#ffffff" stroke-opacity=".45" stroke-width="5"/>
+    <path d="M105 301h310" stroke="#ffffff" stroke-opacity=".5" stroke-width="5"/>
+    <path d="M105 274h310" stroke="#ffffff" stroke-opacity=".55" stroke-width="5"/>
+  </g>
+  <path d="M147 281v120c0 17 9 25 24 25" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="10" stroke-linecap="round"/>
+  <path d="M183 121h145" stroke="#d8bb8f" stroke-width="7" stroke-linecap="round"/>
+</svg>

@@ -937,5 +937,4 @@
   if ('BarcodeDetector' in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
     show($('scan-button'), true);
   }
-  $('barcode-input').focus();
 })();
