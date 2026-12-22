@@ -26,6 +26,11 @@ test('nutrition jar, content jar and product photo render in the requested order
   assert.match(app, /function renderIngredientNutritionNote\(/);
   assert.match(app, /ingredient-nutrition-note/);
   assert.match(app, /Yüzdesi belirtilmeyen içerikler/);
+  assert.match(app, /'ingredients_text_tr', 'ingredients'/);
+  assert.match(app, /ingredientEstimates: Array\.isArray\(product\.ingredients\)/);
+  assert.match(app, /core\.attachOpenFoodFactsEstimates\(/);
+  assert.match(app, /Open Food Facts yüzdeleri tahmindir/);
+  assert.match(app, /etiket yüzdeleri korunur/);
   assert.match(app, /tuz değeri, eklenmiş tuzun gramajını tek başına kanıtlamaz/);
   assert.match(app, /kalan paya ayrıca eklenmez/);
   assert.match(app, /core\.scaleNutrientsToPackage\(items, packageQuantity\)/);

@@ -84,7 +84,8 @@ fun ProductVisualComparison(
                         modifier = Modifier.weight(1f),
                         isUserEntered = isUserEntered,
                         packageQuantity = product.quantity,
-                        nutritionAnalysis = nutrition
+                        nutritionAnalysis = nutrition,
+                        ingredientEstimates = product.ingredients
                     )
                 }
                 if (hasPhoto) ProductPhotoCard(imageUrls, productName, Modifier.weight(1f))
@@ -106,7 +107,8 @@ fun ProductVisualComparison(
                         ingredientsText = ingredientsText,
                         isUserEntered = isUserEntered,
                         packageQuantity = product.quantity,
-                        nutritionAnalysis = nutrition
+                        nutritionAnalysis = nutrition,
+                        ingredientEstimates = product.ingredients
                     )
                 }
                 if (hasPhoto) ProductPhotoCard(imageUrls, productName)

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ozzkkk.gidanaliz.ProductIngredientData
 import com.ozzkkk.gidanaliz.R
 import com.ozzkkk.gidanaliz.nutrition.JarMaterialTextures
 import com.ozzkkk.gidanaliz.nutrition.NutritionAnalysis
@@ -50,8 +51,8 @@ private const val JAR_IMAGE_ASPECT_RATIO = 346f / 517f
 private val JarCardShape = RoundedCornerShape(16.dp)
 
 /**
- * Real-glass jar with ingredient-specific textures and in-layer labels. Declared percentages are
- * sorted and sized proportionally; unreported amounts remain unspecified and illustrative.
+ * Real-glass jar with ingredient-specific textures and in-layer labels. Label-declared percentages
+ * take priority; Open Food Facts estimates are marked approximate, while missing amounts stay unassigned.
  */
 @Composable
 fun IngredientJarPreview(
@@ -59,9 +60,15 @@ fun IngredientJarPreview(
     modifier: Modifier = Modifier,
     isUserEntered: Boolean = false,
     packageQuantity: String? = null,
-    nutritionAnalysis: NutritionAnalysis? = null
+    nutritionAnalysis: NutritionAnalysis? = null,
+    ingredientEstimates: List<ProductIngredientData>? = null
 ) {
-    val ingredients = remember(ingredientsText) { IngredientTextParser.parse(ingredientsText) }
+    val ingredients = remember(ingredientsText, ingredientEstimates) {
+        IngredientEstimateMapper.attachOpenFoodFactsEstimates(
+            IngredientTextParser.parse(ingredientsText),
+            ingredientEstimates
+        )
+    }
     if (ingredients.isEmpty()) return
 
     val compositionPlan = remember(ingredients) { IngredientCompositionLayout.build(ingredients) }
@@ -69,8 +76,6 @@ fun IngredientJarPreview(
     val heightFractions = remember(compositionPlan) { layers.map { it.shareFraction } }
     val textures = rememberJarMaterialTextures()
     val jarPainter = painterResource(R.drawable.ingredient_jar_overlay)
-    val measuredCount = ingredients.count { it.declaredPercent != null }
-    val unmeasuredCount = ingredients.size - measuredCount
     val ingredientPackageSummary = remember(ingredients, packageQuantity, compositionPlan) {
         ingredientPackageSummary(ingredients, packageQuantity, compositionPlan)
     }
@@ -94,7 +99,11 @@ fun IngredientJarPreview(
             style = MaterialTheme.typography.titleSmall
         )
         Text(
-            "Etikette yüzdesi belirtilen içerikler ve belirtilmeyen kalan pay.",
+            if (compositionPlan.hasEstimatedPercentages) {
+                "Ambalaj beyanları ve Open Food Facts tahminleri."
+            } else {
+                "Ambalajda yüzdesi bildirilen içerikler ve belirtilmeyen kalan pay."
+            },
             modifier = Modifier.padding(top = 3.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
@@ -144,6 +153,7 @@ fun IngredientJarPreview(
                     val percentText = when {
                         layer.isRemainder -> "Kalan ≈ %${formatPercent(layer.remainderPercent ?: fraction * 100.0)}"
                         layer.declaredPercent != null -> "%${formatPercent(layer.declaredPercent)}"
+                        layer.estimatedPercent != null -> "≈ %${formatPercent(layer.estimatedPercent)}"
                         else -> null
                     }
                     val inlinePercent = if (compact && percentText != null) " · $percentText" else ""
@@ -194,9 +204,7 @@ fun IngredientJarPreview(
         Text(
             explanationText(
                 isUserEntered = isUserEntered,
-                plan = compositionPlan,
-                measuredCount = measuredCount,
-                unmeasuredCount = unmeasuredCount
+                plan = compositionPlan
             ),
             modifier = Modifier.padding(top = 10.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -237,24 +245,50 @@ private fun formatIngredientLabel(value: String): String {
 
 private fun explanationText(
     isUserEntered: Boolean,
-    plan: IngredientCompositionPlan,
-    measuredCount: Int,
-    unmeasuredCount: Int
+    plan: IngredientCompositionPlan
 ): String {
     val origin = if (isUserEntered) "Girilen" else "Kaynakta"
+    if (!plan.hasDeclaredPercentages && !plan.hasEstimatedPercentages) {
+        return "$origin içindekiler bilgisinde açık etiket yüzdesi veya Open Food Facts tahmini yok. Katmanlar eşit ve temsili gösterilir; gerçek oranı göstermez."
+    }
+
+    if (plan.percentagesInconsistent) {
+        val sources = if (plan.hasEstimatedPercentages) {
+            "Ambalaj beyanları ve Open Food Facts tahminleri"
+        } else {
+            "Ambalajda beyan edilen yüzdeler"
+        }
+        val estimateCaveat = if (plan.hasEstimatedPercentages) {
+            " Tahminler üretici reçetesi değildir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz. Kavanoz şematiktir ve malzemelerin gerçek yoğunluğunu göstermez."
+        } else {
+            ""
+        }
+        return "$sources toplamı %${formatPercent(plan.quantifiedPercentTotal)} ile tutarlı değil. Katman yükseklikleri yalnızca görsel karşılaştırma için normalize edildi.$estimateCaveat"
+    }
+
+    if (plan.hasEstimatedPercentages) {
+        val disclaimer = "Open Food Facts yüzdeleri tahmindir; üretici tarafından doğrulanmış reçete miktarı değildir. Ambalajda açıkça belirtilen yüzdeler önceliklidir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz. Kavanoz şematiktir ve malzemelerin gerçek yoğunluğunu göstermez."
+        return when {
+            plan.unmeasuredIngredientNames.isNotEmpty() -> {
+                val names = plan.unmeasuredIngredientNames.joinToString(", ")
+                "$disclaimer Yüzdesi belirtilmeyen içerikler ($names), kalan yaklaşık %${formatPercent((100.0 - plan.quantifiedPercentTotal).coerceAtLeast(0.0))} payda birlikte gösterilir; bu pay katkı maddesi anlamına gelmez."
+            }
+            plan.quantifiedPercentTotal < 100.0 ->
+                "$disclaimer Tahmin edilen ve beyan edilen yüzdeler toplamı yaklaşık %${formatPercent(plan.quantifiedPercentTotal)}; kalan pay Open Food Facts verisinde tahmin edilmemiştir."
+            else ->
+                "$disclaimer Kavanoz katmanları mevcut yüzdeleri görselleştirir; yoğunluk veya üretim reçetesini göstermez."
+        }
+    }
+
     return when {
-        measuredCount == 0 ->
-            "$origin içindekiler bilgisinde açık yüzde yok. Katmanlar eşit ve temsili gösterilir; gerçek oran veya miktar tahmini değildir."
-        plan.percentagesInconsistent ->
-            "İçerik yüzdeleri toplamı %${formatPercent(plan.declaredPercentTotal)} ve/veya yüzdesiz içeriklerle çelişiyor. Katmanlar yalnızca görsel karşılaştırma için ölçeklendirildi; gerçek bileşim oranı değildir."
-        unmeasuredCount > 0 -> {
+        plan.unmeasuredIngredientNames.isNotEmpty() -> {
             val names = plan.unmeasuredIngredientNames.joinToString(", ")
-            "Açıkça verilen yüzdeler korunur. İçindekiler listesinde yüzdesi belirtilmeyen içerikler${if (names.isNotBlank()) " ($names)" else ""}, hesaplanan kalan payda bir arada gösterilir; bu pay katkı maddesi anlamına gelmez."
+            "Ambalajda açıkça belirtilen yüzdeler korunur. Yüzdesi belirtilmeyen içerikler ($names), kalan payda birlikte gösterilir; bu pay katkı maddesi anlamına gelmez."
         }
         plan.declaredPercentTotal < 100.0 ->
-            "Açıkça verilen yüzdeler toplamı %${formatPercent(plan.declaredPercentTotal)}. Kalan yaklaşık %${formatPercent(100.0 - plan.declaredPercentTotal)} miktarı bildirilmeyen kısımdır; ana içerik veya katkı maddesi olduğu varsayılmaz."
+            "Ambalajda açıkça verilen yüzdeler toplamı %${formatPercent(plan.declaredPercentTotal)}. Kalan yaklaşık %${formatPercent(100.0 - plan.declaredPercentTotal)} “bildirilmeyen kısım”dır; ana içerik veya katkı maddesi olduğu varsayılmaz."
         else ->
-            "Kaynakta açıkça verilen içerik yüzdeleri gösterilir. Yüzdesi olmayan veya kaynakta bulunmayan miktarlar uydurulmaz."
+            "Ambalajda açıkça beyan edilen içerik yüzdeleri gösterilir; yüzdesi olmayan miktarlar uydurulmaz."
     }
 }
 
@@ -263,32 +297,39 @@ private fun ingredientPackageSummary(
     packageQuantity: String?,
     plan: IngredientCompositionPlan
 ): String? {
-    val measured = ingredients.filter { it.declaredPercent != null }
-    if (measured.isEmpty()) return null
+    val declared = ingredients.filter { it.declaredPercent != null }
+    if (declared.isEmpty()) return null
     val quantity = PackageQuantityParser.parse(packageQuantity)
         ?: return "İçerik yüzdeleri tam paket miktarına çevrilmedi; net gramaj açık biçimde okunamadı."
     if (quantity.unit != "g") {
         return "İçerik yüzdeleri paketteki kütleye çevrilmedi; net miktar hacim olarak verilmiş ve yoğunluk bilgisi yok."
     }
-    if (plan.percentagesInconsistent) {
-        return "Tam paket içerik gramları hesaplanmadı; kaynak yüzdeleri birbiriyle tutarlı değil."
+    if (plan.declaredPercentTotal > 100.0) {
+        return "Ambalajda beyan edilen yüzdeler toplamı %100’ü aşıyor; tam paket gramajları hesaplanmadı."
     }
     val amounts = buildList {
-        measured.forEach { ingredient ->
+        declared.forEach { ingredient ->
             val amount = quantity.amount * (ingredient.declaredPercent ?: 0.0) / 100.0
             add("${formatIngredientLabel(ingredient.name)} ≈ ${formatAmount(amount)} g")
         }
-        plan.layers.firstOrNull { it.isRemainder }?.let { remainder ->
-            val remainderLabel = if (remainder.groupedIngredientNames.isNotEmpty()) {
-                "Yüzdesi belirtilmeyen içerikler (${remainder.groupedIngredientNames.joinToString(", ")})"
-            } else {
-                "Bildirilmeyen kısım"
+        if (!plan.hasEstimatedPercentages) {
+            plan.layers.firstOrNull { it.isRemainder }?.let { remainder ->
+                val remainderLabel = if (remainder.groupedIngredientNames.isNotEmpty()) {
+                    "Yüzdesi belirtilmeyen içerikler (${remainder.groupedIngredientNames.joinToString(", ")})"
+                } else {
+                    "Bildirilmeyen kısım"
+                }
+                val amount = quantity.amount * remainder.shareFraction
+                add("$remainderLabel ≈ ${formatAmount(amount)} g")
             }
-            val amount = quantity.amount * remainder.shareFraction
-            add("$remainderLabel ≈ ${formatAmount(amount)} g")
         }
     }
-    return "Etiketteki beyan yüzdelerine göre tam ${formatAmount(quantity.amount)} g pakette: ${amounts.joinToString("; ")}. Kalan miktar katkı maddesi varsayılmaz."
+    val caveat = if (plan.hasEstimatedPercentages) {
+        " Open Food Facts tahminleri bu paket gramı hesabına dahil edilmedi."
+    } else {
+        " Kalan miktar katkı maddesi varsayılmaz."
+    }
+    return "Ambalajda açıkça beyan edilen yüzdelere göre tam ${formatAmount(quantity.amount)} g pakette: ${amounts.joinToString("; ")}.$caveat"
 }
 
 private fun DrawScope.drawJarContents(

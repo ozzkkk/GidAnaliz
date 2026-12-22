@@ -2,11 +2,18 @@ package com.ozzkkk.gidanaliz.ingredients
 
 import java.util.Locale
 
-/** A top-level ingredient as written in the source, with a percentage only when explicitly present. */
+/** A top-level ingredient with any label-declared percentage and optional OFF estimate. */
 data class IngredientEntry(
     val name: String,
-    val declaredPercent: Double? = null
-)
+    val declaredPercent: Double? = null,
+    val openFoodFactsPercentEstimate: Double? = null
+) {
+    val compositionPercent: Double?
+        get() = declaredPercent ?: openFoodFactsPercentEstimate?.takeIf { it.isFinite() && it in 0.0..100.0 }
+
+    val isOpenFoodFactsEstimate: Boolean
+        get() = declaredPercent == null && compositionPercent != null
+}
 
 /**
  * Turns a plain ingredient label into top-level items for the schematic jar view.

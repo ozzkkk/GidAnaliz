@@ -55,7 +55,7 @@ test('mobile HTML links the manifest, service worker script and Apple web-app me
   assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
   assert.match(html, /apple-mobile-web-app-capable" content="yes"/);
   assert.match(pwaScript, /serviceWorker\.register\('\.\/sw\.js'\)/);
-  assert.match(worker, /gidanaliz-shell-v10/);
+  assert.match(worker, /gidanaliz-shell-v11/);
   assert.match(worker, /client\.navigate\(client\.url\)/);
   assert.match(worker, /assets\/nutrition-crystal-texture\.jpg/);
   assert.match(worker, /assets\/nutrition-grain-texture\.jpg/);

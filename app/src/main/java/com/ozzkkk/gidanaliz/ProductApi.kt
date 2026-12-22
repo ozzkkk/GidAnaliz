@@ -37,7 +37,14 @@ data class ProductData(
     @SerializedName("image_front_small_url") val imageFrontSmallUrl: String? = null,
     @SerializedName("image_url") val imageUrl: String? = null,
     @SerializedName("selected_images") val selectedImages: Map<String, Map<String, Map<String, String>>>? = null,
-    val nutriments: Map<String, Any?>? = null
+    val nutriments: Map<String, Any?>? = null,
+    val ingredients: List<ProductIngredientData>? = null
+)
+
+/** Top-level Open Food Facts ingredient data; percentEstimate is not necessarily a label declaration. */
+data class ProductIngredientData(
+    val text: String? = null,
+    @SerializedName("percent_estimate") val percentEstimate: Double? = null
 )
 
 object ProductImageUrl {
@@ -87,7 +94,7 @@ interface OpenFoodFactsApi {
         @Path("barcode") barcode: String,
         @Query("product_type") productType: String = "all",
         @Query("fields") fields: String =
-            "code,product_name,brands,quantity,categories,categories_tags,product_type,ingredients_text,allergens,image_front_url,image_front_small_url,image_url,selected_images,nutriments"
+            "code,product_name,brands,quantity,categories,categories_tags,product_type,ingredients_text,ingredients,allergens,image_front_url,image_front_small_url,image_url,selected_images,nutriments"
     ): ProductApiResponse
 }
 

@@ -142,22 +142,90 @@
       .filter((url, index, urls) => url && urls.indexOf(url) === index);
   }
 
+  function ingredientPercent(entry) {
+    if (!entry || typeof entry !== 'object') return null;
+    const declared = Number(entry.declaredPercent);
+    if (entry.declaredPercent != null && Number.isFinite(declared) && declared >= 0 && declared <= 100) {
+      return { value: declared, source: 'declared' };
+    }
+    const estimateValue = entry.openFoodFactsPercentEstimate;
+    const estimate = typeof estimateValue === 'number'
+      ? estimateValue
+      : Number(String(estimateValue == null ? '' : estimateValue).replace(',', '.'));
+    if (estimateValue != null && Number.isFinite(estimate) && estimate >= 0 && estimate <= 100) {
+      return { value: estimate, source: 'openfoodfacts-estimate' };
+    }
+    return null;
+  }
+
+  function normalizeIngredientKey(value) {
+    return normalizeText(value)
+      .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+      .replace(/(?:%\s*\d{1,3}(?:[.,]\d+)?|\d{1,3}(?:[.,]\d+)?\s*%)/g, ' ')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .replace(/\s+/g, ' ');
+  }
+
+  function attachOpenFoodFactsEstimates(entries, sourceIngredients) {
+    const source = Array.isArray(entries) ? entries : [];
+    const candidates = Array.isArray(sourceIngredients) ? sourceIngredients.map((ingredient, index) => {
+      const rawPercent = ingredient && ingredient.percent_estimate;
+      const percent = typeof rawPercent === 'number'
+        ? rawPercent
+        : Number(String(rawPercent == null ? '' : rawPercent).replace(',', '.'));
+      return {
+        index,
+        key: normalizeIngredientKey(ingredient && ingredient.text),
+        percent: rawPercent != null && Number.isFinite(percent) && percent >= 0 && percent <= 100 ? percent : null
+      };
+    }) : [];
+    const used = new Set();
+    const directMatches = new Map();
+    source.forEach((entry, entryIndex) => {
+      const key = normalizeIngredientKey(entry && entry.name);
+      const candidate = candidates.find((item) => item.percent != null && item.key && item.key === key && !used.has(item.index));
+      if (candidate) {
+        used.add(candidate.index);
+        directMatches.set(entryIndex, candidate);
+      }
+    });
+    const orderMatches = source.length === candidates.length
+      && Array.from(directMatches.entries()).every(([entryIndex, candidate]) => entryIndex === candidate.index);
+
+    return source.map((entry, index) => {
+      const candidate = directMatches.get(index)
+        || (orderMatches && !used.has(index) ? candidates[index] : null);
+      if (candidate) used.add(candidate.index);
+      return {
+        ...entry,
+        openFoodFactsPercentEstimate: candidate ? candidate.percent : null
+      };
+    });
+  }
+
   function buildJarLayers(entries) {
-    const unmeasured = entries.filter((entry) => entry.declaredPercent == null).slice().reverse();
-    const measured = entries
-      .filter((entry) => entry.declaredPercent != null)
+    const source = Array.isArray(entries) ? entries : [];
+    const unmeasured = source.filter((entry) => !ingredientPercent(entry)).slice().reverse();
+    const measured = source
+      .filter((entry) => ingredientPercent(entry))
       .slice()
-      .sort((a, b) => a.declaredPercent - b.declaredPercent);
-    return unmeasured.concat(measured).map((ingredient) => ({
-      ingredient,
-      material: classifyMaterial(ingredient.name),
-      hasDeclaredPercent: ingredient.declaredPercent != null
-    }));
+      .sort((a, b) => ingredientPercent(a).value - ingredientPercent(b).value);
+    return unmeasured.concat(measured).map((ingredient) => {
+      const amount = ingredientPercent(ingredient);
+      return {
+        ingredient,
+        material: classifyMaterial(ingredient.name),
+        hasDeclaredPercent: amount != null && amount.source === 'declared',
+        hasEstimatedPercent: amount != null && amount.source === 'openfoodfacts-estimate',
+        hasReportedPercent: amount != null
+      };
+    });
   }
 
   function jarHeightFractions(layers) {
     if (!layers || layers.length === 0) return [];
-    const measuredCount = layers.reduce((count, layer) => count + (layer.hasDeclaredPercent ? 1 : 0), 0);
+    const measuredCount = layers.reduce((count, layer) => count + (layer.hasReportedPercent ? 1 : 0), 0);
     const unmeasuredCount = layers.length - measuredCount;
     const unmeasuredShare = unmeasuredCount === 0
       ? 0
@@ -165,10 +233,11 @@
         ? 1
         : Math.min(0.06 + 0.06 * unmeasuredCount, 0.42);
     const measuredShare = 1 - unmeasuredShare;
-    const declaredTotal = layers.reduce((sum, layer) => sum + (layer.ingredient.declaredPercent || 0), 0);
+    const reportedTotal = layers.reduce((sum, layer) => sum + (ingredientPercent(layer.ingredient)?.value || 0), 0);
     return layers.map((layer) => {
-      if (!layer.hasDeclaredPercent) return unmeasuredShare / unmeasuredCount;
-      if (declaredTotal > 0) return measuredShare * layer.ingredient.declaredPercent / declaredTotal;
+      const percent = ingredientPercent(layer.ingredient)?.value;
+      if (percent == null) return unmeasuredShare / unmeasuredCount;
+      if (reportedTotal > 0) return measuredShare * percent / reportedTotal;
       return measuredShare / measuredCount;
     });
   }
@@ -176,15 +245,18 @@
   function buildIngredientCompositionLayers(entries) {
     const source = Array.isArray(entries) ? entries : [];
     if (!source.length) return [];
-    const measured = source.filter((entry) => entry && entry.declaredPercent != null);
-    const unmeasured = source.filter((entry) => entry && entry.declaredPercent == null);
-    const declaredTotal = measured.reduce((sum, entry) => sum + entry.declaredPercent, 0);
+    const measured = source.filter((entry) => ingredientPercent(entry));
+    const unmeasured = source.filter((entry) => !ingredientPercent(entry));
+    const quantifiedTotal = measured.reduce((sum, entry) => sum + ingredientPercent(entry).value, 0);
+    const hasEstimates = measured.some((entry) => ingredientPercent(entry).source === 'openfoodfacts-estimate');
 
     if (!measured.length) {
       return source.slice().reverse().map((ingredient) => ({
         ingredient,
         material: classifyMaterial(ingredient.name),
         hasDeclaredPercent: false,
+        hasEstimatedPercent: false,
+        hasReportedPercent: false,
         sharePercent: 100 / source.length,
         isRemainder: false,
         isIllustrative: true,
@@ -193,7 +265,7 @@
       }));
     }
 
-    const inconsistent = declaredTotal > 100 || (declaredTotal >= 100 && unmeasured.length > 0);
+    const inconsistent = quantifiedTotal > 100 || (quantifiedTotal >= 100 && unmeasured.length > 0);
     if (inconsistent) {
       const fallbackLayers = buildJarLayers(source);
       const fractions = jarHeightFractions(fallbackLayers);
@@ -208,18 +280,24 @@
     }
 
     const layers = [];
-    const remainderPercent = Math.max(0, 100 - declaredTotal);
+    const remainderPercent = Math.max(0, 100 - quantifiedTotal);
     if (remainderPercent > 1e-8) {
+      const remainderName = unmeasured.length
+        ? 'Yüzdesi belirtilmeyen içerikler'
+        : hasEstimates ? 'Tahmin edilmeyen kısım' : 'Bildirilmeyen kısım';
       layers.push({
         ingredient: {
-          name: unmeasured.length ? 'Yüzdesi belirtilmeyen içerikler' : 'Bildirilmeyen kısım',
+          name: remainderName,
           declaredPercent: null,
+          openFoodFactsPercentEstimate: null,
           raw: '',
           percentSuffix: '',
           separatorAfter: ''
         },
         material: 'generic',
         hasDeclaredPercent: false,
+        hasEstimatedPercent: false,
+        hasReportedPercent: false,
         sharePercent: remainderPercent,
         isRemainder: true,
         isIllustrative: false,
@@ -227,12 +305,15 @@
         groupedIngredientNames: unmeasured.map((entry) => entry.name)
       });
     }
-    measured.slice().sort((a, b) => a.declaredPercent - b.declaredPercent).forEach((ingredient) => {
+    measured.slice().sort((a, b) => ingredientPercent(a).value - ingredientPercent(b).value).forEach((ingredient) => {
+      const amount = ingredientPercent(ingredient);
       layers.push({
         ingredient,
         material: classifyMaterial(ingredient.name),
-        hasDeclaredPercent: true,
-        sharePercent: ingredient.declaredPercent,
+        hasDeclaredPercent: amount.source === 'declared',
+        hasEstimatedPercent: amount.source === 'openfoodfacts-estimate',
+        hasReportedPercent: true,
+        sharePercent: amount.value,
         isRemainder: false,
         isIllustrative: false,
         normalizedForDisplay: false,
@@ -243,7 +324,10 @@
   }
 
   function ingredientCompositionHeightFractions(layers) {
-    return (Array.isArray(layers) ? layers : []).map((layer) => Math.max(0, layer.sharePercent || 0) / 100);
+    const source = Array.isArray(layers) ? layers : [];
+    const total = source.reduce((sum, layer) => sum + Math.max(0, layer.sharePercent || 0), 0);
+    const scale = total > 100 ? 100 / total : 1;
+    return source.map((layer) => Math.max(0, layer.sharePercent || 0) * scale / 100);
   }
 
   function parseQuantityAmount(value, unit) {
@@ -473,6 +557,8 @@
     splitIngredientText,
     parsePercentSuffix,
     parseIngredients,
+    attachOpenFoodFactsEstimates,
+    ingredientPercent,
     formatTranslatedIngredients,
     formatJarLabel,
     safeProductImageUrl,

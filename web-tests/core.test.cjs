@@ -55,6 +55,64 @@ test('ingredient composition keeps unknown percentages illustrative and flags in
   assert.ok(inconsistent.every((layer) => layer.normalizedForDisplay));
 });
 
+test('Open Food Facts estimates attach to matching top-level ingredients while label percentages win', () => {
+  const entries = core.attachOpenFoodFactsEstimates(
+    core.parseIngredients('Sugar, Wheat flour, Vegetable oils (palm, palm kernel), Hazelnut paste (10%), Milk powder'),
+    [
+      { text: 'Sugar', percent_estimate: 40 },
+      { text: 'Wheat flour', percent_estimate: 30 },
+      { text: 'Vegetable oils', percent_estimate: 12 },
+      { text: 'Palm', percent_estimate: 7 },
+      { text: 'Hazelnut paste', percent_estimate: 8 },
+      { text: 'Milk powder', percent_estimate: 10 }
+    ]
+  );
+
+  assert.deepEqual(entries.map((entry) => entry.openFoodFactsPercentEstimate), [40, 30, 12, 8, 10]);
+  assert.equal(entries[3].declaredPercent, 10);
+  assert.deepEqual(core.ingredientPercent(entries[3]), { value: 10, source: 'declared' });
+  const layers = core.buildIngredientCompositionLayers(entries);
+  assert.equal(layers.reduce((sum, layer) => sum + layer.sharePercent, 0), 100);
+  assert.equal(layers.find((layer) => layer.ingredient.name === 'Milk powder').hasEstimatedPercent, true);
+  assert.equal(layers.find((layer) => layer.ingredient.name === 'Hazelnut paste').hasDeclaredPercent, true);
+
+  const localizedEntries = core.attachOpenFoodFactsEstimates(
+    core.parseIngredients('Sugar, Salt'),
+    [{ text: 'Zucker', percent_estimate: 70 }, { text: 'Salz', percent_estimate: 30 }]
+  );
+  assert.deepEqual(localizedEntries.map((entry) => entry.openFoodFactsPercentEstimate), [70, 30]);
+});
+
+test('Open Food Facts estimates leave unmatched ingredients in the unmeasured remainder', () => {
+  const entries = core.attachOpenFoodFactsEstimates(
+    core.parseIngredients('Sugar, Flour, Salt'),
+    [{ text: 'Sugar', percent_estimate: 50 }, { text: 'Flour', percent_estimate: 30 }]
+  );
+  const layers = core.buildIngredientCompositionLayers(entries);
+  assert.deepEqual(layers.map((layer) => layer.ingredient.name), [
+    'Yüzdesi belirtilmeyen içerikler', 'Flour', 'Sugar'
+  ]);
+  assert.deepEqual(layers.map((layer) => layer.sharePercent), [20, 30, 50]);
+  assert.deepEqual(layers[0].groupedIngredientNames, ['Salt']);
+});
+
+test('declared and estimated ingredient shares are normalized for the jar when their total conflicts', () => {
+  const entries = core.attachOpenFoodFactsEstimates(
+    core.parseIngredients('Hazelnut paste (10%), Sugar, Flour'),
+    [
+      { text: 'Hazelnut paste', percent_estimate: 7 },
+      { text: 'Sugar', percent_estimate: 60 },
+      { text: 'Flour', percent_estimate: 40 }
+    ]
+  );
+  const layers = core.buildIngredientCompositionLayers(entries);
+  assert.ok(layers.every((layer) => layer.normalizedForDisplay));
+  assert.equal(layers.reduce((sum, layer) => sum + layer.sharePercent, 0), 100);
+  assert.equal(layers.find((layer) => layer.ingredient.name === 'Hazelnut paste').ingredient.declaredPercent, 10);
+  assert.equal(layers.find((layer) => layer.ingredient.name === 'Sugar').ingredient.openFoodFactsPercentEstimate, 60);
+  assert.equal(core.ingredientCompositionHeightFractions(layers).reduce((sum, value) => sum + value, 0), 1);
+});
+
 test('package quantity parser scales matching nutrition basis and rejects mass-volume conversion', () => {
   assert.deepEqual(core.parsePackageQuantity('2 x 150 g'), { amount: 300, unit: 'g' });
   assert.deepEqual(core.parsePackageQuantity('0,5 kg'), { amount: 500, unit: 'g' });

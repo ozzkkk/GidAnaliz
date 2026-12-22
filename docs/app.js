@@ -8,7 +8,7 @@
   const MANUAL_STORAGE_KEY = `gidanaliz.manual-products.v1:${STORAGE_SCOPE}`;
   const API_FIELDS = [
     'code', 'product_type', 'product_name', 'product_name_tr', 'brands', 'quantity',
-    'categories', 'categories_tags', 'ingredients_text', 'ingredients_text_tr',
+    'categories', 'categories_tags', 'ingredients_text', 'ingredients_text_tr', 'ingredients',
     'ingredients_text_with_allergens', 'allergens', 'allergens_tags', 'allergens_hierarchy',
     'nutriments', 'lc', 'lang', 'languages_tags',
     'image_front_url', 'image_front_small_url', 'image_url', 'selected_images'
@@ -335,6 +335,7 @@
         quantity: product.quantity,
         ingredients: product.ingredientsText,
         ingredientsTr: '',
+        ingredientEstimates: [],
         allergens: product.allergens,
         nutrition: product.nutrition || {},
         nutritionBasis: product.nutritionBasis || '100g',
@@ -349,6 +350,7 @@
       quantity: product.quantity,
       ingredients: product.ingredients_text || product.ingredients_text_with_allergens || '',
       ingredientsTr: product.ingredients_text_tr || '',
+      ingredientEstimates: Array.isArray(product.ingredients) ? product.ingredients : [],
       allergens: product.allergens || product.allergens_hierarchy || product.allergens_tags || '',
       nutrition: product.nutriments || {},
       nutritionBasis: product.nutrition_data_per || '',
@@ -503,7 +505,10 @@
 
     const sourceText = String(normalized.ingredients || normalized.ingredientsTr || '').trim();
     const turkishText = String(normalized.ingredientsTr || '').trim();
-    const sourceEntries = core.parseIngredients(sourceText);
+    const sourceEntries = core.attachOpenFoodFactsEstimates(
+      core.parseIngredients(sourceText),
+      normalized.ingredientEstimates
+    );
     currentJarEntries = sourceEntries;
     currentJarLabels = sourceEntries.map((entry) => entry.name);
     $('ingredients-text').textContent = sourceText ? core.stripIngredientPrefix(sourceText) : 'Bu kayıtta içindekiler listesi belirtilmemiş.';
@@ -1000,7 +1005,11 @@
 
   function renderJar(entries, labels, packageQuantity) {
     $('jar-title').textContent = 'İçerik kavanozu';
-    $('jar-subtitle').textContent = 'Etikette yüzdesi belirtilen içerikler ve belirtilmeyen kalan pay';
+    const hasOpenFoodFactsEstimates = entries.some((entry) => entry.declaredPercent == null
+      && core.ingredientPercent(entry)?.source === 'openfoodfacts-estimate');
+    $('jar-subtitle').textContent = hasOpenFoodFactsEstimates
+      ? 'Ambalaj beyanları ve Open Food Facts tahminleri'
+      : 'Ambalajda beyan edilen yüzdeler ve belirtilmeyen kalan pay';
     const canvas = $('jar-canvas');
     const context = canvas.getContext('2d');
     const component = $('jar-component');
@@ -1051,7 +1060,9 @@
         ? `Kalan ≈ ${percentLabel(layer.sharePercent)}`
         : layer.hasDeclaredPercent
           ? percentLabel(layer.ingredient.declaredPercent)
-          : '';
+          : layer.hasEstimatedPercent
+            ? `≈ ${percentLabel(layer.ingredient.openFoodFactsPercentEstimate)}`
+            : '';
       drawIngredientLabel(context, label, percent, top + height / 2, height);
       if (layer.isRemainder) {
         const groupedNames = layer.groupedIngredientNames.map((name) => {
@@ -1062,33 +1073,57 @@
         const remainderLabel = core.formatJarLabel(layer.ingredient.name);
         accessibleLayers.push(`${remainderLabel}${groupText}, kalan pay yaklaşık ${percentLabel(layer.sharePercent)}; katkı maddesi olduğu varsayılmaz`);
       } else if (layer.hasDeclaredPercent) {
-        accessibleLayers.push(`${label}, kaynakta beyan edilen ${percentLabel(layer.ingredient.declaredPercent)}`);
+        accessibleLayers.push(`${label}, ambalaj/kaynak metninde beyan edilen ${percentLabel(layer.ingredient.declaredPercent)}`);
+      } else if (layer.hasEstimatedPercent) {
+        accessibleLayers.push(`${label}, Open Food Facts tahmini yaklaşık ${percentLabel(layer.ingredient.openFoodFactsPercentEstimate)}; üretici reçetesi değildir`);
       } else {
-        accessibleLayers.push(`${label}, miktarı belirtilmemiş${layer.isIllustrative ? ', görsel yüksekliği temsili' : ''}`);
+        accessibleLayers.push(`${label}, yüzdesi bilinmiyor${layer.isIllustrative ? ', görsel yüksekliği temsili' : ''}`);
       }
     });
     context.restore();
     $('jar-accessible-description').textContent = `İçerik kavanozu katmanları alttan üste: ${accessibleLayers.join('; ')}.`;
 
-    const measuredCount = entries.filter((entry) => entry.declaredPercent != null).length;
-    const unmeasuredEntries = entries.filter((entry) => entry.declaredPercent == null);
-    const declaredTotal = entries.reduce((sum, entry) => sum + (entry.declaredPercent || 0), 0);
+    const declaredEntries = entries.filter((entry) => entry.declaredPercent != null);
+    const estimatedEntries = entries.filter((entry) => entry.declaredPercent == null
+      && core.ingredientPercent(entry)?.source === 'openfoodfacts-estimate');
+    const unmeasuredEntries = entries.filter((entry) => !core.ingredientPercent(entry));
+    const quantifiedTotal = entries.reduce((sum, entry) => sum + (core.ingredientPercent(entry)?.value || 0), 0);
+    const declaredTotal = declaredEntries.reduce((sum, entry) => sum + entry.declaredPercent, 0);
     const inconsistent = layers.some((layer) => layer.normalizedForDisplay);
     let note = '';
-    if (!measuredCount) {
-      note = 'İçindekiler listesinde açık yüzde yok. Katmanlar eşit ve temsili gösterilir; gerçek oran veya miktar tahmini değildir.';
+    if (!declaredEntries.length && !estimatedEntries.length) {
+      note = 'Bu kayıtta açık etiket yüzdesi veya Open Food Facts tahmini yok. Katmanlar eşit ve temsili gösterilir; gerçek oranı göstermez.';
     } else if (inconsistent) {
-      note = `İçerik yüzdeleri toplamı %${formatNumber(declaredTotal)} ve/veya yüzdesiz içeriklerle çelişiyor. Katman yükseklikleri yalnızca görsel karşılaştırma için normalize edildi; gerçek bileşim oranı değildir.`;
+      const sourceDescription = estimatedEntries.length
+        ? 'Etiket beyanları ve Open Food Facts tahminleri'
+        : 'Ambalajda beyan edilen yüzdeler';
+      const estimateCaveat = estimatedEntries.length
+        ? ' Tahminler üretici reçetesi değildir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz. Kavanoz şematiktir ve malzemelerin gerçek yoğunluğunu göstermez.'
+        : '';
+      note = `${sourceDescription} toplamı %${formatNumber(quantifiedTotal)} ile tutarlı değil. Katman yükseklikleri yalnızca görsel için normalize edildi; etiket yüzdeleri korunur.${estimateCaveat}`;
+    } else if (estimatedEntries.length) {
+      const estimateDisclaimer = `Open Food Facts yüzdeleri tahmindir; üretici tarafından doğrulanmış reçete miktarı değildir. Ambalajda açıkça belirtilen yüzdeler önceliklidir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz. Kavanoz şematiktir ve malzemelerin gerçek yoğunluğunu göstermez.`;
+      if (unmeasuredEntries.length) {
+        const groupNames = unmeasuredEntries.map((entry) => {
+          const index = entries.indexOf(entry);
+          return labels[index] || entry.name;
+        });
+        note = `${estimateDisclaimer} Tahmini veya beyan edilmiş yüzdesi olmayan içerikler (${groupNames.join(', ')}) kalan yaklaşık %${formatNumber(Math.max(0, 100 - quantifiedTotal))} payda birlikte gösterilir; bu pay katkı maddesi anlamına gelmez.`;
+      } else if (quantifiedTotal < 100) {
+        note = `${estimateDisclaimer} Açıklanan ve tahmin edilen yüzdeler toplamı yaklaşık %${formatNumber(quantifiedTotal)}; kalan pay Open Food Facts verisinde ölçülmemiştir.`;
+      } else {
+        note = `${estimateDisclaimer} Kavanoz katmanları mevcut tahminleri karşılaştırmak içindir; yoğunluk veya gerçek üretim reçetesini göstermez.`;
+      }
     } else if (unmeasuredEntries.length) {
       const groupNames = unmeasuredEntries.map((entry) => {
         const index = entries.indexOf(entry);
         return labels[index] || entry.name;
       });
-      note = `Açıkça bildirilen yüzdeler korunur. İçindekiler listesinde yüzdesi belirtilmeyen içerikler (${groupNames.join(', ')}) hesaplanan kalan payda birlikte gösterilir; bu pay katkı maddesi anlamına gelmez.`;
+      note = `Ambalajda açıkça bildirilen yüzdeler korunur. Yüzdesi belirtilmeyen içerikler (${groupNames.join(', ')}) kalan payda birlikte gösterilir; bu pay katkı maddesi anlamına gelmez.`;
     } else if (declaredTotal < 100) {
-      note = `Açıkça verilen yüzdeler toplamı %${formatNumber(declaredTotal)}. Kalan yaklaşık %${formatNumber(100 - declaredTotal)} “bildirilmeyen kısım”dır; ana içerik veya katkı maddesi olduğu varsayılmaz.`;
+      note = `Ambalajda açıkça verilen yüzdeler toplamı %${formatNumber(declaredTotal)}. Kalan yaklaşık %${formatNumber(100 - declaredTotal)} “bildirilmeyen kısım”dır; ana içerik veya katkı maddesi olduğu varsayılmaz.`;
     } else {
-      note = 'Kaynakta açıkça beyan edilen içerik yüzdeleri gösterilir. Yüzdesi olmayan veya kaynakta bulunmayan miktarlar uydurulmaz.';
+      note = 'Ambalajda açıkça beyan edilen içerik yüzdeleri gösterilir; belirtilmeyen miktarlar uydurulmaz.';
     }
     $('jar-note').textContent = note;
     renderIngredientPackageNote(entries, packageQuantity, layers, labels);
@@ -1106,31 +1141,39 @@
       return;
     }
     const quantity = core.parsePackageQuantity(packageQuantity);
+    const declaredTotal = measured.reduce((sum, entry) => sum + entry.declaredPercent, 0);
     if (!quantity) {
       note.textContent = 'İçerik yüzdeleri tam paket miktarına çevrilmedi; net gramaj açık biçimde okunamadı.';
     } else if (quantity.unit !== 'g') {
       note.textContent = 'İçerik yüzdeleri paketteki kütleye çevrilmedi; net miktar hacim olarak verilmiş ve yoğunluk bilgisi yok.';
-    } else if (layers.some((layer) => layer.normalizedForDisplay)) {
-      note.textContent = 'Tam paket içerik gramları hesaplanmadı; kaynak yüzdeleri birbiriyle tutarlı değil.';
+    } else if (declaredTotal > 100) {
+      note.textContent = 'Ambalajda beyan edilen yüzdeler toplamı %100’ü aşıyor; tam paket gramajları hesaplanmadı.';
     } else {
       const amounts = measured.map((entry) => {
         const amount = quantity.amount * entry.declaredPercent / 100;
         const index = entries.indexOf(entry);
         return `${core.formatJarLabel(labels[index] || entry.name)} ≈ ${formatNumber(amount)} g`;
       });
-      const remainder = layers.find((layer) => layer.isRemainder);
-      if (remainder) {
-        const groupedNames = remainder.groupedIngredientNames.map((name) => {
-          const index = entries.findIndex((entry) => entry.name === name);
-          return labels[index] || name;
-        });
-        const remainderLabel = groupedNames.length
-          ? `Yüzdesi belirtilmeyen içerikler (${groupedNames.join(', ')})`
-          : 'Bildirilmeyen kısım';
-        const remainderAmount = quantity.amount * remainder.sharePercent / 100;
-        amounts.push(`${remainderLabel} ≈ ${formatNumber(remainderAmount)} g`);
+      const estimatedEntries = entries.filter((entry) => entry.declaredPercent == null
+        && core.ingredientPercent(entry)?.source === 'openfoodfacts-estimate');
+      if (!estimatedEntries.length) {
+        const remainder = layers.find((layer) => layer.isRemainder);
+        if (remainder) {
+          const groupedNames = remainder.groupedIngredientNames.map((name) => {
+            const index = entries.findIndex((entry) => entry.name === name);
+            return labels[index] || name;
+          });
+          const remainderLabel = groupedNames.length
+            ? `Yüzdesi belirtilmeyen içerikler (${groupedNames.join(', ')})`
+            : 'Bildirilmeyen kısım';
+          const remainderAmount = quantity.amount * remainder.sharePercent / 100;
+          amounts.push(`${remainderLabel} ≈ ${formatNumber(remainderAmount)} g`);
+        }
       }
-      note.textContent = `Etiketteki beyan yüzdelerine göre tam ${formatNumber(quantity.amount)} g pakette: ${amounts.join('; ')}. Kalan miktar katkı maddesi varsayılmaz.`;
+      const estimateCaveat = estimatedEntries.length
+        ? ' Open Food Facts tahminleri bu paket gramı hesabına dahil edilmedi.'
+        : ' Kalan miktar katkı maddesi varsayılmaz.';
+      note.textContent = `Ambalajda açıkça beyan edilen yüzdelere göre tam ${formatNumber(quantity.amount)} g pakette: ${amounts.join('; ')}.${estimateCaveat}`;
     }
     show(note, true);
   }

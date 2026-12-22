@@ -9,6 +9,7 @@ import androidx.room.Relation
 import com.ozzkkk.gidanaliz.ProductCategory
 import com.ozzkkk.gidanaliz.ProductData
 import com.ozzkkk.gidanaliz.ProductImageUrl
+import com.ozzkkk.gidanaliz.ProductIngredientData
 import com.ozzkkk.gidanaliz.ProductLookupResult
 import com.ozzkkk.gidanaliz.ProductLookupStatus
 
@@ -27,7 +28,8 @@ data class FoodProductEntity(
     val nutriments: Map<String, Any?>?,
     /** Original data provider, kept separate from GıdAnaliz's own data. */
     val source: String,
-    val cachedAtEpochMs: Long
+    val cachedAtEpochMs: Long,
+    val ingredients: List<ProductIngredientData>? = null
 )
 
 @Entity(
@@ -92,7 +94,8 @@ fun ProductData.toFoodProductEntity(
     imageFrontUrl = ProductImageUrl.from(this),
     nutriments = nutriments,
     source = source,
-    cachedAtEpochMs = cachedAtEpochMs
+    cachedAtEpochMs = cachedAtEpochMs,
+    ingredients = ingredients
 )
 
 fun FoodProductEntity.toProductData() = ProductData(
@@ -106,7 +109,8 @@ fun FoodProductEntity.toProductData() = ProductData(
     ingredientsText = ingredientsText,
     allergens = allergens,
     imageFrontUrl = imageFrontUrl,
-    nutriments = nutriments
+    nutriments = nutriments,
+    ingredients = ingredients
 )
 
 fun FoodProductEntity.toLookupResult(isStale: Boolean = false) = ProductLookupResult(

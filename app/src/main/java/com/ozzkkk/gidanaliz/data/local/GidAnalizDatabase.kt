@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [FoodProductEntity::class, ManualProductEntity::class, ScanHistoryEntity::class, FavoriteEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(RoomTypeConverters::class)
@@ -36,6 +36,12 @@ abstract class GidAnalizDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE `food_products` ADD COLUMN `ingredients` TEXT")
+            }
+        }
+
         @Volatile
         private var instance: GidAnalizDatabase? = null
 
@@ -45,7 +51,7 @@ abstract class GidAnalizDatabase : RoomDatabase() {
                     context.applicationContext,
                     GidAnalizDatabase::class.java,
                     "gidanaliz-local.db"
-                ).addMigrations(MIGRATION_1_2)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build().also { instance = it }
             }
     }

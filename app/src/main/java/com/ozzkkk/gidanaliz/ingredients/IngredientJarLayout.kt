@@ -24,18 +24,20 @@ data class IngredientJarLayer(
     val material: IngredientMaterial
 ) {
     val hasDeclaredPercent: Boolean get() = ingredient.declaredPercent != null
+    val hasEstimatedPercent: Boolean get() = ingredient.isOpenFoodFactsEstimate
+    val hasReportedPercent: Boolean get() = ingredient.compositionPercent != null
 }
 
 /**
- * Orders declared percentages from smallest to largest. Entries with no declared percentage
- * remain an unmeasured group; they are never assigned an invented numeric amount.
+ * Orders declared and Open Food Facts estimated percentages from smallest to largest. Entries with
+ * no available percentage remain unmeasured; estimates are never presented as label declarations.
  */
 object IngredientJarLayout {
     fun build(entries: List<IngredientEntry>): List<IngredientJarLayer> {
-        val unmeasured = entries.filter { it.declaredPercent == null }.asReversed()
+        val unmeasured = entries.filter { it.compositionPercent == null }.asReversed()
         val measured = entries
-            .filter { it.declaredPercent != null }
-            .sortedBy { it.declaredPercent ?: Double.POSITIVE_INFINITY }
+            .filter { it.compositionPercent != null }
+            .sortedBy { it.compositionPercent ?: Double.POSITIVE_INFINITY }
 
         return (unmeasured + measured).map { ingredient ->
             IngredientJarLayer(
@@ -46,14 +48,13 @@ object IngredientJarLayout {
     }
 
     /**
-     * Returns visible height fractions for the jar. Declared values retain their ratios. When
-     * undeclared values exist, they get a separate equal-height illustrative group, explicitly
-     * distinguished in the UI as not-to-scale.
+     * Returns visible height fractions for the jar. Declared and estimated values retain their
+     * relative ratios. When values are missing or conflict, unknown layers stay illustrative.
      */
     fun heightFractions(layers: List<IngredientJarLayer>): List<Double> {
         if (layers.isEmpty()) return emptyList()
 
-        val measuredCount = layers.count { it.hasDeclaredPercent }
+        val measuredCount = layers.count { it.hasReportedPercent }
         val unmeasuredCount = layers.size - measuredCount
         val unmeasuredShare = when {
             unmeasuredCount == 0 -> 0.0
@@ -61,14 +62,14 @@ object IngredientJarLayout {
             else -> (0.06 + 0.06 * unmeasuredCount).coerceAtMost(0.42)
         }
         val measuredShare = 1.0 - unmeasuredShare
-        val totalDeclaredPercent = layers.sumOf { it.ingredient.declaredPercent ?: 0.0 }
+        val totalReportedPercent = layers.sumOf { it.ingredient.compositionPercent ?: 0.0 }
 
         return layers.map { layer ->
-            val percent = layer.ingredient.declaredPercent
+            val percent = layer.ingredient.compositionPercent
             if (percent == null) {
                 unmeasuredShare / unmeasuredCount
-            } else if (totalDeclaredPercent > 0.0) {
-                measuredShare * percent / totalDeclaredPercent
+            } else if (totalReportedPercent > 0.0) {
+                measuredShare * percent / totalReportedPercent
             } else {
                 measuredShare / measuredCount
             }
