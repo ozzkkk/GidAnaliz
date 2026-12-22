@@ -16,7 +16,7 @@ data class IngredientEntry(
 }
 
 /**
- * Turns a plain ingredient label into top-level items for the schematic jar view.
+ * Turns a plain ingredient label into top-level items for the schematic package-layer view.
  * Commas and semicolons inside parentheses/brackets are kept as part of that ingredient.
  */
 object IngredientTextParser {

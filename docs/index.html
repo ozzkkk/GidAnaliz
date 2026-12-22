@@ -138,26 +138,24 @@
           <button id="toggle-original-button" class="text-button is-hidden" type="button">Kaynak metni göster</button>
           <p id="original-ingredients" class="ingredients-text source-text is-hidden"></p>
           <div id="product-visuals" class="product-visuals is-hidden">
-            <div id="nutrition-jar-component" class="jar-component is-hidden">
-              <div class="jar-heading"><div><h4 id="nutrition-jar-title">Besin değerleri kavanozu</h4><p id="nutrition-jar-subtitle">Yetişkin referans payı en düşük olan besin üstte</p></div></div>
-              <div class="jar-stage">
-                <canvas id="nutrition-jar-canvas" width="346" height="517" role="img" aria-describedby="nutrition-jar-accessible-description" aria-label="Besin değerleri kavanoz görselleştirmesi"></canvas>
-                <img id="nutrition-jar-image" src="./assets/ingredient_jar_overlay.png" alt="" aria-hidden="true">
+            <div id="nutrition-package-component" class="package-component is-hidden">
+              <div class="package-heading"><div><h4 id="nutrition-package-title">Besin değerleri</h4><p id="nutrition-package-subtitle">Yetişkin referans payı en düşük olan besin üstte · dikey paket silüeti</p></div></div>
+              <div class="package-stage">
+                <canvas id="nutrition-package-canvas" width="346" height="517" role="img" aria-describedby="nutrition-package-accessible-description" aria-label="Besin değerlerinin dikey paket silüetinde şematik gösterimi"></canvas>
               </div>
-              <p id="nutrition-jar-accessible-description" class="visually-hidden"></p>
-              <p id="nutrition-jar-note" class="jar-note"></p>
-              <p id="nutrition-package-note" class="jar-note"></p>
+              <p id="nutrition-package-accessible-description" class="visually-hidden"></p>
+              <p id="nutrition-visual-note" class="package-note"></p>
+              <p id="nutrition-package-note" class="package-note"></p>
             </div>
-            <div id="jar-component" class="jar-component is-hidden">
-              <div class="jar-heading"><div><h4 id="jar-title">İçerik kavanozu</h4><p id="jar-subtitle">Etikette beyan edilen yüzdeler ve Open Food Facts tahminleri</p></div></div>
-              <div class="jar-stage">
-                <canvas id="jar-canvas" width="346" height="517" role="img" aria-describedby="jar-accessible-description" aria-label="İçerik kavanozu görselleştirmesi"></canvas>
-                <img id="jar-image" src="./assets/ingredient_jar_overlay.png" alt="" aria-hidden="true">
+            <div id="ingredient-package-component" class="package-component is-hidden">
+              <div class="package-heading"><div><h4 id="ingredient-package-title">İçerik dağılımı</h4><p id="ingredient-package-subtitle">Etiket beyanları ve Open Food Facts tahminleri · dikey paket silüeti</p></div></div>
+              <div class="package-stage">
+                <canvas id="ingredient-package-canvas" width="346" height="517" role="img" aria-describedby="ingredient-package-accessible-description" aria-label="İçerik dağılımının dikey paket silüetinde şematik gösterimi"></canvas>
               </div>
-              <p id="jar-accessible-description" class="visually-hidden"></p>
-              <p id="jar-note" class="jar-note"></p>
-              <p id="ingredient-package-note" class="jar-note"></p>
-              <p id="ingredient-nutrition-note" class="jar-note"></p>
+              <p id="ingredient-package-accessible-description" class="visually-hidden"></p>
+              <p id="ingredient-visual-note" class="package-note"></p>
+              <p id="ingredient-quantity-note" class="package-note"></p>
+              <p id="ingredient-nutrition-note" class="package-note"></p>
             </div>
             <figure id="product-image-panel" class="product-image-panel is-hidden">
               <div class="product-image-heading">

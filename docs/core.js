@@ -87,7 +87,7 @@
     }).join('');
   }
 
-  function formatJarLabel(value) {
+  function formatLayerLabel(value) {
     const label = String(value == null ? '' : value)
       .replace(/_/g, ' ')
       .replace(/`+/g, '')
@@ -205,7 +205,7 @@
     });
   }
 
-  function buildJarLayers(entries) {
+  function buildIngredientLayerFallback(entries) {
     const source = Array.isArray(entries) ? entries : [];
     const unmeasured = source.filter((entry) => !ingredientPercent(entry)).slice().reverse();
     const measured = source
@@ -224,7 +224,7 @@
     });
   }
 
-  function jarHeightFractions(layers) {
+  function ingredientLayerHeightFractions(layers) {
     if (!layers || layers.length === 0) return [];
     const measuredCount = layers.reduce((count, layer) => count + (layer.hasReportedPercent ? 1 : 0), 0);
     const unmeasuredCount = layers.length - measuredCount;
@@ -268,8 +268,8 @@
 
     const inconsistent = quantifiedTotal > 100 || (quantifiedTotal >= 100 && unmeasured.length > 0);
     if (inconsistent) {
-      const fallbackLayers = buildJarLayers(source);
-      const fractions = jarHeightFractions(fallbackLayers);
+      const fallbackLayers = buildIngredientLayerFallback(source);
+      const fractions = ingredientLayerHeightFractions(fallbackLayers);
       return fallbackLayers.map((layer, index) => ({
         ...layer,
         sharePercent: fractions[index] * 100,
@@ -374,7 +374,7 @@
     }));
   }
 
-  function buildNutritionJarLayers(items) {
+  function buildNutritionLayers(items) {
     if (!Array.isArray(items)) return [];
     return items.map((item, index) => {
       if (!item || typeof item !== 'object') return null;
@@ -398,7 +398,7 @@
     );
   }
 
-  function nutritionJarHeightFractions(layers) {
+  function nutritionLayerHeightFractions(layers) {
     if (!Array.isArray(layers) || layers.length === 0) return [];
     const count = layers.length;
     const minimumFraction = Math.min(0.115, 0.8 / count);
@@ -561,17 +561,17 @@
     attachOpenFoodFactsEstimates,
     ingredientPercent,
     formatTranslatedIngredients,
-    formatJarLabel,
+    formatLayerLabel,
     safeProductImageUrl,
     selectProductPhotoUrls,
-    buildJarLayers,
-    jarHeightFractions,
+    buildIngredientLayerFallback,
+    ingredientLayerHeightFractions,
     buildIngredientCompositionLayers,
     ingredientCompositionHeightFractions,
     parsePackageQuantity,
     scaleNutrientsToPackage,
-    buildNutritionJarLayers,
-    nutritionJarHeightFractions,
+    buildNutritionLayers,
+    nutritionLayerHeightFractions,
     classifyMaterial,
     translateWithDictionary,
     detectSourceLanguage,

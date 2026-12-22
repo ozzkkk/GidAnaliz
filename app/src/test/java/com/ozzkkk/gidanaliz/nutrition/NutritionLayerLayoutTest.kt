@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class NutritionJarLayoutTest {
+class NutritionLayerLayoutTest {
     @Test
     fun reportedNutrientsAreSortedFromSmallestReferenceShareAtTheTop() {
         val analysis = NutritionAnalyzer.analyze(
@@ -19,7 +19,7 @@ class NutritionJarLayoutTest {
             )
         )
 
-        val layers = NutritionJarLayout.build(analysis.nutrients)
+        val layers = NutritionLayerLayout.build(analysis.nutrients)
 
         assertEquals(
             listOf(
@@ -44,8 +44,8 @@ class NutritionJarLayoutTest {
                 "sugars_100g" to "NaN"
             )
         )
-        val layers = NutritionJarLayout.build(analysis.nutrients)
-        val fractions = NutritionJarLayout.heightFractions(layers)
+        val layers = NutritionLayerLayout.build(analysis.nutrients)
+        val fractions = NutritionLayerLayout.heightFractions(layers)
 
         assertEquals(listOf(NutrientId.FAT, NutrientId.SALT), layers.map { it.assessment.id })
         assertEquals(1.0, fractions.sum(), 0.000001)

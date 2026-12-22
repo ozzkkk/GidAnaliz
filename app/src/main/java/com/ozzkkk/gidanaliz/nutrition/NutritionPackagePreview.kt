@@ -1,7 +1,6 @@
 package com.ozzkkk.gidanaliz.nutrition
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -24,39 +23,40 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ozzkkk.gidanaliz.R
+import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_ASPECT_RATIO
+import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_BOTTOM_FRACTION
+import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION
+import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_TOP_FRACTION
+import com.ozzkkk.gidanaliz.drawProductPackageBase
+import com.ozzkkk.gidanaliz.drawProductPackageFinish
+import com.ozzkkk.gidanaliz.productPackageInteriorPath
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private const val NUTRITION_JAR_ASPECT_RATIO = 346f / 517f
-private val NutritionJarCardShape = RoundedCornerShape(16.dp)
+private val NutritionPackageCardShape = RoundedCornerShape(16.dp)
 
 /** Shows reported nutrition values as top-to-bottom layers, from the smallest reference share. */
 @Composable
-fun NutritionJarPreview(
+fun NutritionPackagePreview(
     analysis: NutritionAnalysis,
     isUserEntered: Boolean,
     modifier: Modifier = Modifier,
     packageQuantity: String? = null
 ) {
-    val layers = remember(analysis.nutrients) { NutritionJarLayout.build(analysis.nutrients) }
+    val layers = remember(analysis.nutrients) { NutritionLayerLayout.build(analysis.nutrients) }
     if (layers.isEmpty()) return
 
-    val heightFractions = remember(layers) { NutritionJarLayout.heightFractions(layers) }
-    val textures = rememberJarMaterialTextures()
-    val jarPainter = painterResource(R.drawable.ingredient_jar_overlay)
+    val heightFractions = remember(layers) { NutritionLayerLayout.heightFractions(layers) }
+    val textures = rememberMaterialTextures()
     val sourceDescription = if (isUserEntered) "girilen" else "kaynakta bildirilen"
     val packageSummary = remember(analysis, packageQuantity) {
         PackageNutritionSummary.build(analysis, packageQuantity)
@@ -68,12 +68,12 @@ fun NutritionJarPreview(
             .padding(top = 12.dp)
             .background(
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
-                NutritionJarCardShape
+                NutritionPackageCardShape
             )
             .padding(14.dp)
     ) {
         Text(
-            "Besin değerleri kavanozu",
+            "Besin değerleri",
             color = Color(0xFF237A4B),
             style = MaterialTheme.typography.titleSmall
         )
@@ -94,15 +94,16 @@ fun NutritionJarPreview(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth(0.9f)
-                    .aspectRatio(NUTRITION_JAR_ASPECT_RATIO),
+                    .aspectRatio(PRODUCT_PACKAGE_ASPECT_RATIO),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawNutritionJarContents(layers, heightFractions, textures)
+                    drawProductPackageBase()
+                    drawNutritionPackageContents(layers, heightFractions, textures)
                 }
 
                 val layerCenters = remember(heightFractions) {
-                    var currentTop = 0.29
+                    var currentTop = PRODUCT_PACKAGE_CONTENT_TOP_FRACTION.toDouble()
                     heightFractions.map { fraction ->
                         val center = currentTop + fraction / 2.0
                         currentTop += fraction
@@ -112,7 +113,7 @@ fun NutritionJarPreview(
                 layers.forEachIndexed { index, layer ->
                     val fraction = heightFractions.getOrElse(index) { 0.0 }
                     val centerY = layerCenters.getOrElse(index) { 0.5f }
-                    val layerHeightDp = maxHeight.value * 0.655f * fraction.toFloat()
+                    val layerHeightDp = maxHeight.value * PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION * fraction.toFloat()
                     val compact = layerHeightDp < 38f
                     val labelFontSize = if (compact) {
                         (layerHeightDp * 0.24f).coerceIn(7f, 9f).sp
@@ -130,7 +131,7 @@ fun NutritionJarPreview(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .offset(y = maxHeight * (centerY - 0.5f))
-                            .widthIn(max = maxWidth * 0.66f)
+                            .widthIn(max = maxWidth * 0.52f)
                             .background(Color.White.copy(alpha = 0.91f), RoundedCornerShape(7.dp))
                             .border(1.dp, Color(0x57234C30), RoundedCornerShape(7.dp))
                             .padding(horizontal = 7.dp, vertical = if (compact) 1.dp else 3.dp),
@@ -159,17 +160,14 @@ fun NutritionJarPreview(
                     }
                 }
 
-                Image(
-                    painter = jarPainter,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillBounds
-                )
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawProductPackageFinish()
+                }
             }
         }
 
         Text(
-            "$sourceDescription besin değerleri gösterilir. Farklı birimler yetişkin referans alım yüzdesine göre karşılaştırılır; katman yükseklikleri etiketlerin okunması için temsili ve alt sınırlandırılmıştır, renkler ve dokular da temsildir. Gerçek ürün bileşimini göstermez; bildirilmeyen değerler kavanoza eklenmez.",
+            "$sourceDescription besin değerleri gösterilir. Farklı birimler yetişkin referans alım yüzdesine göre karşılaştırılır; katman yükseklikleri okunabilirlik için temsili ve alt sınırlandırılmıştır, renkler ve dokular da temsildir. Paket silüeti şematiktir; gerçek ürün ambalajını veya ürün bileşimini temsil etmez. Bildirilmeyen değerler gösterilmez.",
             modifier = Modifier.padding(top = 10.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
@@ -185,36 +183,24 @@ fun NutritionJarPreview(
     }
 }
 
-private fun DrawScope.drawNutritionJarContents(
-    layers: List<NutritionJarLayer>,
+private fun DrawScope.drawNutritionPackageContents(
+    layers: List<NutritionLayer>,
     heightFractions: List<Double>,
-    textures: JarMaterialTextures
+    textures: MaterialTextures
 ) {
     val width = size.width
     val height = size.height
-    val interior = Path().apply {
-        moveTo(width * 0.29f, height * 0.275f)
-        cubicTo(width * 0.29f, height * 0.305f, width * 0.225f, height * 0.305f, width * 0.185f, height * 0.33f)
-        cubicTo(width * 0.15f, height * 0.35f, width * 0.135f, height * 0.39f, width * 0.135f, height * 0.435f)
-        lineTo(width * 0.125f, height * 0.89f)
-        cubicTo(width * 0.125f, height * 0.93f, width * 0.17f, height * 0.945f, width * 0.27f, height * 0.945f)
-        lineTo(width * 0.73f, height * 0.945f)
-        cubicTo(width * 0.83f, height * 0.945f, width * 0.875f, height * 0.93f, width * 0.875f, height * 0.89f)
-        lineTo(width * 0.865f, height * 0.435f)
-        cubicTo(width * 0.865f, height * 0.39f, width * 0.85f, height * 0.35f, width * 0.815f, height * 0.33f)
-        cubicTo(width * 0.775f, height * 0.305f, width * 0.71f, height * 0.305f, width * 0.71f, height * 0.275f)
-        close()
-    }
+    val interior = productPackageInteriorPath(width, height)
 
     clipPath(interior) {
         drawRect(
             color = Color(0xFFF7F5EF).copy(alpha = 0.38f),
-            topLeft = Offset(0f, height * 0.27f),
-            size = Size(width, height * 0.68f)
+            topLeft = Offset(0f, height * PRODUCT_PACKAGE_CONTENT_TOP_FRACTION),
+            size = Size(width, height * PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION)
         )
 
-        val fillTop = height * 0.29f
-        val fillBottom = height * 0.945f
+        val fillTop = height * PRODUCT_PACKAGE_CONTENT_TOP_FRACTION
+        val fillBottom = height * PRODUCT_PACKAGE_CONTENT_BOTTOM_FRACTION
         val fillHeight = fillBottom - fillTop
         var currentTop = fillTop
 
@@ -243,7 +229,7 @@ private fun DrawScope.drawNutritionJarContents(
                 NutrientId.PROTEIN,
                 NutrientId.SALT -> false
             }
-            drawJarMaterialTexture(
+            drawMaterialTexture(
                 texture = texture,
                 top = currentTop,
                 bottom = layerBottom,

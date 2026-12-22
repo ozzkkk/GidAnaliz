@@ -3,7 +3,7 @@ package com.ozzkkk.gidanaliz.ingredients
 import java.text.Normalizer
 import java.util.Locale
 
-/** Ingredient-specific material used to draw a small visual texture inside the glass jar. */
+/** Ingredient-specific material used to texture a layer in the schematic package silhouette. */
 enum class IngredientMaterial {
     SUGAR,
     OIL,
@@ -19,7 +19,7 @@ enum class IngredientMaterial {
     GENERIC
 }
 
-data class IngredientJarLayer(
+data class IngredientLayer(
     val ingredient: IngredientEntry,
     val material: IngredientMaterial
 ) {
@@ -32,15 +32,15 @@ data class IngredientJarLayer(
  * Orders declared and Open Food Facts estimated percentages from smallest to largest. Entries with
  * no available percentage remain unmeasured; estimates are never presented as label declarations.
  */
-object IngredientJarLayout {
-    fun build(entries: List<IngredientEntry>): List<IngredientJarLayer> {
+object IngredientLayerLayout {
+    fun build(entries: List<IngredientEntry>): List<IngredientLayer> {
         val unmeasured = entries.filter { it.compositionPercent == null }.asReversed()
         val measured = entries
             .filter { it.compositionPercent != null }
             .sortedBy { it.compositionPercent ?: Double.POSITIVE_INFINITY }
 
         return (unmeasured + measured).map { ingredient ->
-            IngredientJarLayer(
+            IngredientLayer(
                 ingredient = ingredient,
                 material = classify(ingredient.name)
             )
@@ -48,10 +48,10 @@ object IngredientJarLayout {
     }
 
     /**
-     * Returns visible height fractions for the jar. Declared and estimated values retain their
+     * Returns visible height fractions for the package layers. Declared and estimated values retain their
      * relative ratios. When values are missing or conflict, unknown layers stay illustrative.
      */
-    fun heightFractions(layers: List<IngredientJarLayer>): List<Double> {
+    fun heightFractions(layers: List<IngredientLayer>): List<Double> {
         if (layers.isEmpty()) return emptyList()
 
         val measuredCount = layers.count { it.hasReportedPercent }

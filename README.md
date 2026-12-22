@@ -9,9 +9,9 @@ Site dosyaları `docs/` içindedir. GitHub Pages şu anda bu dalın (`arena/f5f6
 - Barkod sorgusu Open Food Facts API v3'e gider. Yalnızca istenen barkodla **tam kod eşleşmesi** gösterilir; benzer ürün aranmaz. Ürün türü gıda olarak doğrulanmamışsa ayrıntı gösterilmez ve bu çevrimiçi kayıt manuel kayıtla değiştirilemez.
 - Open Food Facts'te Türkçe içindekiler alanı varsa önce o kullanılır. Yoksa yabancı dildeki liste MyMemory üzerinden makine çevirisiyle Türkçe gösterilir. Yalnızca içerik listesi çeviri servisine gönderilir; barkod ve ürün adı gönderilmez. Çevrilen metnin yanında kaynak metin açılabilir; makine çevirisi ambalajı kontrol etmenin yerini tutmaz. Servise erişilemezse sınırlı çevrimdışı sözlük denenir ve çevirinin kısmi olabileceği belirtilir.
 - Manuel ürünler yalnızca çevrimiçi tam eşleşme bulunamadıktan sonra eklenebilir. Aynı barkod, boş olmayan ürün adı ve kullanıcının açık gıda onayı zorunludur. Kayıt yalnızca o tarayıcının `localStorage` alanında tutulur, **doğrulanmamış** olarak etiketlenir ve ortak kataloğa gönderilmez. Eşleşen çevrimiçi gıda, gıda dışı veya türü belirsiz kayıt manuel ürünle ezilmez.
-- İçerik kavanozunda etikette açıkça yazan yüzdeler önceliklidir; etikette ilgili içerik için yüzde yoksa Open Food Facts kaydındaki `percent_estimate` değeri yaklaşık olarak kullanılabilir. Tahminler katmanlarda `≈` ile belirtilir ve açıklama metni bunların üretici tarafından doğrulanmış reçete miktarı olmadığını söyler. Eşleşmeyen tahminler bilinmeyen içerik payına eklenmez; toplamlar tutarsızsa katman yükseklikleri yalnızca görsel amaçla normalize edilir. Hiç beyan veya Open Food Facts tahmini yoksa eşit katmanlar temsili olarak gösterilir. Besin tablosundan tekil içerik miktarı çıkarılmaz; kavanoz görseli malzemelerin gerçek yoğunluğunu veya fiziksel katmanlarını göstermez, doku ve renkler de temsildir.
+- İçerik dağılımı dikey bir ürün paketi silüeti içinde gösterilir. Etikette açıkça yazan yüzdeler önceliklidir; etikette ilgili içerik için yüzde yoksa Open Food Facts kaydındaki `percent_estimate` değeri yaklaşık olarak kullanılabilir. Tahminler katmanlarda `≈` ile belirtilir ve açıklama metni bunların üretici tarafından doğrulanmış reçete miktarı olmadığını söyler. Eşleşmeyen tahminler bilinmeyen içerik payına eklenmez; toplamlar tutarsızsa katman yükseklikleri yalnızca görsel amaçla normalize edilir. Hiç beyan veya Open Food Facts tahmini yoksa eşit katmanlar temsili olarak gösterilir. Besin tablosundan tekil içerik miktarı çıkarılmaz; dikey paket silüeti şematiktir, gerçek ürün ambalajının biçimini veya malzemelerin gerçek yoğunluğunu/fiziksel katmanlarını göstermez. Doku ve renkler de temsildir.
 - Bildirilen besin değerleri 100 g veya 100 ml başına gösterilir ve AB 1169/2011 Ek XIII Bölüm B yetişkin referans alımlarıyla yaklaşık karşılaştırılır. Bu kişisel hedef, sağlık puanı veya öneri değildir. Eksik değerler sıfır sayılmaz; belirtilmeyen alerjen bilgisi “alerjen yok” anlamına gelmez.
-- PWA manifesti, Android/iOS ana ekranına ekleme yönergeleri ve servis çalışanı vardır. Arayüz ve kavanoz görseli ilk çevrimiçi açılıştan sonra çevrimdışı önbellekten açılabilir; barkod sorgusu ve makine çevirisi internet ister. Manuel kayıtlar yerel depolamada kalır.
+- PWA manifesti, Android/iOS ana ekranına ekleme yönergeleri ve servis çalışanı vardır. Arayüz ve paket silüeti ilk çevrimiçi açılıştan sonra çevrimdışı önbellekten açılabilir; barkod sorgusu ve makine çevirisi internet ister. Manuel kayıtlar yerel depolamada kalır.
 - Uyumlu tarayıcılarda barkod kamerası açılır; desteklenmeyen tarayıcılarda barkod elle girilebilir.
 
 ## Android kaynak kodu
@@ -20,7 +20,7 @@ Android uygulamasının mevcut kaynak sürümü 0.6.2'dir. Kotlin, Jetpack Compo
 
 ## Testler
 
-Web uygulamasının parser, çeviri yedeği, manuel kayıt kuralları ve kavanoz yerleşimi testleri Node.js ile çalıştırılır:
+Web uygulamasının parser, çeviri yedeği, manuel kayıt kuralları ve paket silüetindeki katman testleri Node.js ile çalıştırılır:
 
 ```sh
 node --test web-tests/*.test.cjs

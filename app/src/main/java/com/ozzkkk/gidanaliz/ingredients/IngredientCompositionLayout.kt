@@ -56,7 +56,7 @@ object IngredientCompositionLayout {
             val layers = entries.asReversed().map { ingredient ->
                 IngredientCompositionLayer(
                     label = ingredient.name,
-                    material = IngredientJarLayout.classify(ingredient.name),
+                    material = IngredientLayerLayout.classify(ingredient.name),
                     shareFraction = 1.0 / entries.size,
                     isIllustrative = true
                 )
@@ -74,8 +74,8 @@ object IngredientCompositionLayout {
 
         val inconsistent = quantifiedTotal > 100.0 || (quantifiedTotal >= 100.0 && unmeasured.isNotEmpty())
         if (inconsistent) {
-            val fallbackLayers = IngredientJarLayout.build(entries)
-            val fractions = IngredientJarLayout.heightFractions(fallbackLayers)
+            val fallbackLayers = IngredientLayerLayout.build(entries)
+            val fractions = IngredientLayerLayout.heightFractions(fallbackLayers)
             val layers = fallbackLayers.mapIndexed { index, layer ->
                 val ingredient = layer.ingredient
                 IngredientCompositionLayer(
@@ -122,7 +122,7 @@ object IngredientCompositionLayout {
             val percent = ingredient.compositionPercent ?: 0.0
             layers += IngredientCompositionLayer(
                 label = ingredient.name,
-                material = IngredientJarLayout.classify(ingredient.name),
+                material = IngredientLayerLayout.classify(ingredient.name),
                 shareFraction = percent / 100.0,
                 declaredPercent = ingredient.declaredPercent,
                 estimatedPercent = ingredient.openFoodFactsPercentEstimate?.takeIf {

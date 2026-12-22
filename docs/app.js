@@ -22,20 +22,20 @@
   let activeLookup = null;
   let cameraStream = null;
   let scanFrame = 0;
-  let currentJarEntries = [];
-  let currentJarLabels = [];
-  let currentNutritionJarItems = [];
+  let currentIngredientEntries = [];
+  let currentIngredientLabels = [];
+  let currentNutritionItems = [];
   let currentPackageQuantity = '';
 
   function preloadNutritionTexture(fileName) {
     const image = new Image();
     image.decoding = 'async';
     image.addEventListener('load', () => {
-      if (currentNutritionJarItems.length) {
-        renderNutritionJar(currentNutritionJarItems, currentPackageQuantity);
+      if (currentNutritionItems.length) {
+        renderNutritionPackage(currentNutritionItems, currentPackageQuantity);
       }
-      if (currentJarEntries.length) {
-        renderJar(currentJarEntries, currentJarLabels, currentPackageQuantity);
+      if (currentIngredientEntries.length) {
+        renderIngredientPackage(currentIngredientEntries, currentIngredientLabels, currentPackageQuantity);
       }
     });
     image.src = new URL(`./assets/${fileName}`, document.baseURI).href;
@@ -115,21 +115,21 @@
     $('product-image-status').textContent = '';
     show($('product-image-status'), false);
     show($('product-image-panel'), false);
-    show($('jar-component'), false);
-    show($('nutrition-jar-component'), false);
+    show($('ingredient-package-component'), false);
+    show($('nutrition-package-component'), false);
     show($('product-visuals'), false);
   }
 
   function updateProductVisualsVisibility() {
     const visuals = $('product-visuals');
     const hasPhoto = !$('product-image-panel').classList.contains('is-hidden');
-    const hasContentJar = !$('jar-component').classList.contains('is-hidden');
-    const hasNutritionJar = !$('nutrition-jar-component').classList.contains('is-hidden');
+    const hasIngredientPackage = !$('ingredient-package-component').classList.contains('is-hidden');
+    const hasNutritionPackage = !$('nutrition-package-component').classList.contains('is-hidden');
     visuals.classList.toggle('has-photo', hasPhoto);
-    visuals.classList.toggle('has-content-jar', hasContentJar);
-    visuals.classList.toggle('has-nutrition-jar', hasNutritionJar);
-    visuals.classList.toggle('has-jar', hasContentJar || hasNutritionJar);
-    show(visuals, hasPhoto || hasContentJar || hasNutritionJar);
+    visuals.classList.toggle('has-ingredient-package', hasIngredientPackage);
+    visuals.classList.toggle('has-nutrition-package', hasNutritionPackage);
+    visuals.classList.toggle('has-package', hasIngredientPackage || hasNutritionPackage);
+    show(visuals, hasPhoto || hasIngredientPackage || hasNutritionPackage);
   }
 
   function renderProductPhoto(normalized, generation) {
@@ -168,28 +168,29 @@
 
   function clearProductView() {
     renderSequence += 1;
-    currentJarEntries = [];
-    currentJarLabels = [];
-    currentNutritionJarItems = [];
+    currentIngredientEntries = [];
+    currentIngredientLabels = [];
+    currentNutritionItems = [];
     currentPackageQuantity = '';
     resetProductVisuals();
     hideResultCards();
     $('ingredients-text').textContent = '';
     $('original-ingredients').textContent = '';
-    $('jar-accessible-description').textContent = '';
+    $('ingredient-package-accessible-description').textContent = '';
+    $('nutrition-package-accessible-description').textContent = '';
     $('translation-note').textContent = '';
     $('toggle-original-button').textContent = 'Kaynak metni göster';
     $('nutrition-list').replaceChildren();
     $('product-meta').replaceChildren();
-    $('jar-note').textContent = '';
-    $('nutrition-jar-note').textContent = '';
+    $('ingredient-visual-note').textContent = '';
+    $('nutrition-visual-note').textContent = '';
     $('nutrition-package-note').textContent = '';
-    $('ingredient-package-note').textContent = '';
+    $('ingredient-quantity-note').textContent = '';
     $('ingredient-nutrition-note').textContent = '';
     show($('toggle-original-button'), false);
     show($('original-ingredients'), false);
-    show($('jar-component'), false);
-    show($('nutrition-jar-component'), false);
+    show($('ingredient-package-component'), false);
+    show($('nutrition-package-component'), false);
     show($('nutrition-section'), false);
     show($('allergen-note'), false);
     show($('manual-bottom-note'), false);
@@ -509,24 +510,24 @@
       core.parseIngredients(sourceText),
       normalized.ingredientEstimates
     );
-    currentJarEntries = sourceEntries;
-    currentJarLabels = sourceEntries.map((entry) => entry.name);
+    currentIngredientEntries = sourceEntries;
+    currentIngredientLabels = sourceEntries.map((entry) => entry.name);
     $('ingredients-text').textContent = sourceText ? core.stripIngredientPrefix(sourceText) : 'Bu kayıtta içindekiler listesi belirtilmemiş.';
     $('translation-note').textContent = sourceText
       ? 'İçindekiler metni hazırlanıyor…'
       : 'İçindekiler bilgisi kaynağa eklenmemiş; eksik bilgi tahmin edilmez.';
     show($('product-card'), true);
-    currentNutritionJarItems = nutritionItems.slice();
+    currentNutritionItems = nutritionItems.slice();
     currentPackageQuantity = normalized.quantity || '';
     if (nutritionItems.length > 0) {
-      renderNutritionJar(nutritionItems, currentPackageQuantity);
+      renderNutritionPackage(nutritionItems, currentPackageQuantity);
     } else {
-      show($('nutrition-jar-component'), false);
+      show($('nutrition-package-component'), false);
     }
     if (sourceEntries.length > 0) {
-      renderJar(sourceEntries, currentJarLabels, currentPackageQuantity);
+      renderIngredientPackage(sourceEntries, currentIngredientLabels, currentPackageQuantity);
     } else {
-      show($('jar-component'), false);
+      show($('ingredient-package-component'), false);
     }
     renderProductPhoto(normalized, generation);
 
@@ -580,9 +581,9 @@
 
   function clearProductFieldsOnly() {
     hideResultCards();
-    currentJarEntries = [];
-    currentJarLabels = [];
-    currentNutritionJarItems = [];
+    currentIngredientEntries = [];
+    currentIngredientLabels = [];
+    currentNutritionItems = [];
     currentPackageQuantity = '';
     resetProductVisuals();
     $('toggle-original-button').textContent = 'Kaynak metni göster';
@@ -604,8 +605,8 @@
     const hasDifferentSource = core.normalizeText(displayText) !== core.normalizeText(core.stripIngredientPrefix(sourceText));
     show($('toggle-original-button'), hasDifferentSource);
     show($('original-ingredients'), false);
-    currentJarLabels = names.length ? names : currentJarEntries.map((entry) => entry.name);
-    if (currentJarEntries.length) renderJar(currentJarEntries, currentJarLabels, currentPackageQuantity);
+    currentIngredientLabels = names.length ? names : currentIngredientEntries.map((entry) => entry.name);
+    if (currentIngredientEntries.length) renderIngredientPackage(currentIngredientEntries, currentIngredientLabels, currentPackageQuantity);
   }
 
   function splitLongText(text, maxLength) {
@@ -747,20 +748,142 @@
     return MATERIAL_STYLES[material] || MATERIAL_STYLES.generic;
   }
 
-  function jarInteriorPath(context) {
+  const PACKAGE_CONTENT_TOP = 69;
+  const PACKAGE_CONTENT_BOTTOM = 444;
+
+  function packageInteriorPath(context) {
     context.beginPath();
-    context.moveTo(69, 157);
-    context.lineTo(277, 157);
-    context.quadraticCurveTo(284, 158, 288, 174);
-    context.lineTo(300, 198);
-    context.lineTo(302, 442);
-    context.quadraticCurveTo(302, 461, 285, 464);
-    context.lineTo(61, 464);
-    context.quadraticCurveTo(44, 461, 44, 442);
-    context.lineTo(46, 198);
-    context.lineTo(59, 174);
-    context.quadraticCurveTo(63, 159, 69, 157);
+    context.moveTo(82, 69);
+    context.lineTo(264, 69);
+    context.quadraticCurveTo(270, 69, 270, 77);
+    context.lineTo(270, 431);
+    context.quadraticCurveTo(270, 440, 263, 444);
+    context.lineTo(83, 444);
+    context.quadraticCurveTo(76, 440, 76, 431);
+    context.lineTo(76, 77);
+    context.quadraticCurveTo(76, 69, 82, 69);
     context.closePath();
+  }
+
+  function packageOuterPath(context) {
+    context.beginPath();
+    context.moveTo(80, 34);
+    context.lineTo(266, 34);
+    context.lineTo(279, 44);
+    context.lineTo(273, 52);
+    context.lineTo(283, 63);
+    context.lineTo(276, 72);
+    context.lineTo(276, 432);
+    context.lineTo(283, 445);
+    context.lineTo(274, 456);
+    context.lineTo(280, 475);
+    context.lineTo(66, 475);
+    context.lineTo(72, 456);
+    context.lineTo(63, 445);
+    context.lineTo(70, 432);
+    context.lineTo(70, 72);
+    context.lineTo(63, 63);
+    context.lineTo(73, 52);
+    context.lineTo(67, 44);
+    context.closePath();
+  }
+
+  function packageTopSealPath(context) {
+    context.beginPath();
+    context.moveTo(80, 37);
+    context.lineTo(266, 37);
+    context.lineTo(275, 44);
+    context.lineTo(269, 52);
+    context.lineTo(278, 63);
+    context.lineTo(273, 68);
+    context.lineTo(73, 68);
+    context.lineTo(68, 63);
+    context.lineTo(77, 52);
+    context.lineTo(71, 44);
+    context.closePath();
+  }
+
+  function packageBottomSealPath(context) {
+    context.beginPath();
+    context.moveTo(70, 444);
+    context.lineTo(276, 444);
+    context.lineTo(281, 445);
+    context.lineTo(272, 455);
+    context.lineTo(278, 466);
+    context.lineTo(273, 472);
+    context.lineTo(73, 472);
+    context.lineTo(68, 466);
+    context.lineTo(74, 455);
+    context.lineTo(65, 445);
+    context.closePath();
+  }
+
+  function drawPackageBase(context) {
+    const surface = context.createLinearGradient(63, 0, 283, 0);
+    surface.addColorStop(0, '#c7d1c8');
+    surface.addColorStop(0.12, '#f0f4f0');
+    surface.addColorStop(0.5, '#fcfdfc');
+    surface.addColorStop(0.88, '#e7eee7');
+    surface.addColorStop(1, '#c4cfc5');
+    packageOuterPath(context);
+    context.fillStyle = surface;
+    context.fill();
+  }
+
+  function drawPackageFinish(context) {
+    context.save();
+    const seal = context.createLinearGradient(66, 0, 280, 0);
+    seal.addColorStop(0, '#d0d9d1');
+    seal.addColorStop(0.5, '#f5f8f5');
+    seal.addColorStop(1, '#d3ddd4');
+    packageTopSealPath(context);
+    context.fillStyle = seal;
+    context.fill();
+    packageBottomSealPath(context);
+    context.fillStyle = seal;
+    context.fill();
+
+    context.beginPath();
+    for (let index = 0; index <= 48; index += 1) {
+      const x = 76 + index * 4;
+      const y = 41 + (index % 2 ? 2.5 : 0);
+      if (index === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    }
+    context.strokeStyle = 'rgba(112, 129, 115, 0.36)';
+    context.lineWidth = 0.7;
+    context.stroke();
+    context.beginPath();
+    for (let index = 0; index <= 48; index += 1) {
+      const x = 76 + index * 4;
+      const y = 457 + (index % 2 ? 2.5 : 0);
+      if (index === 0) context.moveTo(x, y);
+      else context.lineTo(x, y);
+    }
+    context.stroke();
+
+    context.beginPath();
+    context.moveTo(73, 69);
+    context.lineTo(273, 69);
+    context.moveTo(70, 444);
+    context.lineTo(276, 444);
+    context.moveTo(77, 78);
+    context.lineTo(77, 430);
+    context.moveTo(269, 78);
+    context.lineTo(269, 430);
+    context.strokeStyle = 'rgba(113, 129, 115, 0.38)';
+    context.lineWidth = 1;
+    context.stroke();
+
+    packageInteriorPath(context);
+    context.strokeStyle = 'rgba(255, 255, 255, 0.62)';
+    context.lineWidth = 0.9;
+    context.stroke();
+    packageOuterPath(context);
+    context.strokeStyle = 'rgba(113, 129, 115, 0.72)';
+    context.lineWidth = 1.45;
+    context.stroke();
+    context.restore();
   }
 
   function seededRandom(seed) {
@@ -950,8 +1073,8 @@
     const compact = layerHeight < 30;
     const fontSize = Math.min(13, Math.max(compact ? 6 : 8.5, layerHeight * (compact ? 0.34 : 0.24)));
     const lineHeight = fontSize * 1.15;
-    const maxTextWidth = 194;
-    const displayName = core.formatJarLabel(label);
+    const maxTextWidth = 184;
+    const displayName = core.formatLayerLabel(label);
     const inlinePercent = compact && percent ? ` · ${percent}` : '';
     const separatePercent = Boolean(percent) && !compact;
     const verticalPadding = compact ? Math.max(1, Math.min(2, layerHeight * 0.08)) : 4;
@@ -1003,16 +1126,16 @@
     return `${formatNumber(value)}%`;
   }
 
-  function renderJar(entries, labels, packageQuantity) {
-    $('jar-title').textContent = 'İçerik kavanozu';
+  function renderIngredientPackage(entries, labels, packageQuantity) {
+    $('ingredient-package-title').textContent = 'İçerik dağılımı';
     const hasOpenFoodFactsEstimates = entries.some((entry) => entry.declaredPercent == null
       && core.ingredientPercent(entry)?.source === 'openfoodfacts-estimate');
-    $('jar-subtitle').textContent = hasOpenFoodFactsEstimates
-      ? 'Ambalaj beyanları ve Open Food Facts tahminleri'
-      : 'Ambalajda beyan edilen yüzdeler ve belirtilmeyen kalan pay';
-    const canvas = $('jar-canvas');
+    $('ingredient-package-subtitle').textContent = hasOpenFoodFactsEstimates
+      ? 'Ambalaj beyanları ve Open Food Facts tahminleri · dikey paket silüeti'
+      : 'Ambalajda beyan edilen yüzdeler ve kalan pay · dikey paket silüeti';
+    const canvas = $('ingredient-package-canvas');
     const context = canvas.getContext('2d');
-    const component = $('jar-component');
+    const component = $('ingredient-package-component');
     if (!context || !entries.length) {
       show(component, false);
       updateProductVisualsVisibility();
@@ -1027,15 +1150,16 @@
     }
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.clearRect(0, 0, logicalWidth, logicalHeight);
+    drawPackageBase(context);
 
     const layers = core.buildIngredientCompositionLayers(entries);
     const fractions = core.ingredientCompositionHeightFractions(layers);
-    const topLimit = 160;
-    const bottomLimit = 462;
+    const topLimit = PACKAGE_CONTENT_TOP;
+    const bottomLimit = PACKAGE_CONTENT_BOTTOM;
     const totalHeight = bottomLimit - topLimit;
     const accessibleLayers = [];
     const layerPositions = [];
-    jarInteriorPath(context);
+    packageInteriorPath(context);
     context.save();
     context.clip();
     let bottom = bottomLimit;
@@ -1048,12 +1172,12 @@
     });
     context.restore();
 
-    jarInteriorPath(context);
+    packageInteriorPath(context);
     context.save();
     context.clip();
     layerPositions.forEach(({ layer, top, height }) => {
       const originalIndex = entries.indexOf(layer.ingredient);
-      const label = core.formatJarLabel(
+      const label = core.formatLayerLabel(
         labels[originalIndex] || layer.ingredient.name
       );
       const percent = layer.isRemainder
@@ -1070,7 +1194,7 @@
           return labels[index] || name;
         });
         const groupText = groupedNames.length ? ` (${groupedNames.join(', ')})` : '';
-        const remainderLabel = core.formatJarLabel(layer.ingredient.name);
+        const remainderLabel = core.formatLayerLabel(layer.ingredient.name);
         accessibleLayers.push(`${remainderLabel}${groupText}, kalan pay yaklaşık ${percentLabel(layer.sharePercent)}; katkı maddesi olduğu varsayılmaz`);
       } else if (layer.hasDeclaredPercent) {
         accessibleLayers.push(`${label}, ambalaj/kaynak metninde beyan edilen ${percentLabel(layer.ingredient.declaredPercent)}`);
@@ -1081,7 +1205,8 @@
       }
     });
     context.restore();
-    $('jar-accessible-description').textContent = `İçerik kavanozu katmanları alttan üste: ${accessibleLayers.join('; ')}.`;
+    drawPackageFinish(context);
+    $('ingredient-package-accessible-description').textContent = `Dikey paket silüetindeki içerik katmanları alttan üste: ${accessibleLayers.join('; ')}.`;
 
     const declaredEntries = entries.filter((entry) => entry.declaredPercent != null);
     const estimatedEntries = entries.filter((entry) => entry.declaredPercent == null
@@ -1090,19 +1215,20 @@
     const quantifiedTotal = entries.reduce((sum, entry) => sum + (core.ingredientPercent(entry)?.value || 0), 0);
     const declaredTotal = declaredEntries.reduce((sum, entry) => sum + entry.declaredPercent, 0);
     const inconsistent = layers.some((layer) => layer.normalizedForDisplay);
+    const silhouetteCaveat = 'Dikey paket silüeti şematiktir; gerçek ürün ambalajının biçimini veya malzemelerin gerçek yoğunluğunu göstermez.';
     let note = '';
     if (!declaredEntries.length && !estimatedEntries.length) {
-      note = 'Bu kayıtta açık etiket yüzdesi veya Open Food Facts tahmini yok. Katmanlar eşit ve temsili gösterilir; gerçek oranı göstermez.';
+      note = `Bu kayıtta açık etiket yüzdesi veya Open Food Facts tahmini yok. Katmanlar eşit ve temsili gösterilir; gerçek oranı göstermez. ${silhouetteCaveat}`;
     } else if (inconsistent) {
       const sourceDescription = estimatedEntries.length
         ? 'Etiket beyanları ve Open Food Facts tahminleri'
         : 'Ambalajda beyan edilen yüzdeler';
       const estimateCaveat = estimatedEntries.length
-        ? ' Tahminler üretici reçetesi değildir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz. Kavanoz şematiktir ve malzemelerin gerçek yoğunluğunu göstermez.'
+        ? ' Tahminler üretici reçetesi değildir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz.'
         : '';
-      note = `${sourceDescription} toplamı %${formatNumber(quantifiedTotal)} ile tutarlı değil. Katman yükseklikleri yalnızca görsel için normalize edildi; etiket yüzdeleri korunur.${estimateCaveat}`;
+      note = `${sourceDescription} toplamı %${formatNumber(quantifiedTotal)} ile tutarlı değil. Katman yükseklikleri yalnızca görsel için normalize edildi; etiket yüzdeleri korunur.${estimateCaveat} ${silhouetteCaveat}`;
     } else if (estimatedEntries.length) {
-      const estimateDisclaimer = `Open Food Facts yüzdeleri tahmindir; üretici tarafından doğrulanmış reçete miktarı değildir. Ambalajda açıkça belirtilen yüzdeler önceliklidir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz. Kavanoz şematiktir ve malzemelerin gerçek yoğunluğunu göstermez.`;
+      const estimateDisclaimer = `Open Food Facts yüzdeleri tahmindir; üretici tarafından doğrulanmış reçete miktarı değildir. Ambalajda açıkça belirtilen yüzdeler önceliklidir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz. ${silhouetteCaveat}`;
       if (unmeasuredEntries.length) {
         const groupNames = unmeasuredEntries.map((entry) => {
           const index = entries.indexOf(entry);
@@ -1112,28 +1238,28 @@
       } else if (quantifiedTotal < 100) {
         note = `${estimateDisclaimer} Açıklanan ve tahmin edilen yüzdeler toplamı yaklaşık %${formatNumber(quantifiedTotal)}; kalan pay Open Food Facts verisinde ölçülmemiştir.`;
       } else {
-        note = `${estimateDisclaimer} Kavanoz katmanları mevcut tahminleri karşılaştırmak içindir; yoğunluk veya gerçek üretim reçetesini göstermez.`;
+        note = `${estimateDisclaimer} Katmanlar mevcut tahminleri karşılaştırır; gerçek üretim reçetesini göstermez.`;
       }
     } else if (unmeasuredEntries.length) {
       const groupNames = unmeasuredEntries.map((entry) => {
         const index = entries.indexOf(entry);
         return labels[index] || entry.name;
       });
-      note = `Ambalajda açıkça bildirilen yüzdeler korunur. Yüzdesi belirtilmeyen içerikler (${groupNames.join(', ')}) kalan payda birlikte gösterilir; bu pay katkı maddesi anlamına gelmez.`;
+      note = `Ambalajda açıkça bildirilen yüzdeler korunur. Yüzdesi belirtilmeyen içerikler (${groupNames.join(', ')}) kalan payda birlikte gösterilir; bu pay katkı maddesi anlamına gelmez. ${silhouetteCaveat}`;
     } else if (declaredTotal < 100) {
-      note = `Ambalajda açıkça verilen yüzdeler toplamı %${formatNumber(declaredTotal)}. Kalan yaklaşık %${formatNumber(100 - declaredTotal)} “bildirilmeyen kısım”dır; ana içerik veya katkı maddesi olduğu varsayılmaz.`;
+      note = `Ambalajda açıkça verilen yüzdeler toplamı %${formatNumber(declaredTotal)}. Kalan yaklaşık %${formatNumber(100 - declaredTotal)} “bildirilmeyen kısım”dır; ana içerik veya katkı maddesi olduğu varsayılmaz. ${silhouetteCaveat}`;
     } else {
-      note = 'Ambalajda açıkça beyan edilen içerik yüzdeleri gösterilir; belirtilmeyen miktarlar uydurulmaz.';
+      note = `Ambalajda açıkça beyan edilen içerik yüzdeleri gösterilir; belirtilmeyen miktarlar uydurulmaz. ${silhouetteCaveat}`;
     }
-    $('jar-note').textContent = note;
+    $('ingredient-visual-note').textContent = note;
     renderIngredientPackageNote(entries, packageQuantity, layers, labels);
-    renderIngredientNutritionNote(currentNutritionJarItems, packageQuantity);
+    renderIngredientNutritionNote(currentNutritionItems, packageQuantity);
     show(component, true);
     updateProductVisualsVisibility();
   }
 
   function renderIngredientPackageNote(entries, packageQuantity, layers, labels) {
-    const note = $('ingredient-package-note');
+    const note = $('ingredient-quantity-note');
     const measured = entries.filter((entry) => entry.declaredPercent != null);
     if (!measured.length) {
       note.textContent = '';
@@ -1152,7 +1278,7 @@
       const amounts = measured.map((entry) => {
         const amount = quantity.amount * entry.declaredPercent / 100;
         const index = entries.indexOf(entry);
-        return `${core.formatJarLabel(labels[index] || entry.name)} ≈ ${formatNumber(amount)} g`;
+        return `${core.formatLayerLabel(labels[index] || entry.name)} ≈ ${formatNumber(amount)} g`;
       });
       const estimatedEntries = entries.filter((entry) => entry.declaredPercent == null
         && core.ingredientPercent(entry)?.source === 'openfoodfacts-estimate');
@@ -1215,21 +1341,21 @@
     show(note, true);
   }
 
-  function renderNutritionJar(items, packageQuantity) {
-    currentNutritionJarItems = items.slice();
+  function renderNutritionPackage(items, packageQuantity) {
+    currentNutritionItems = items.slice();
     currentPackageQuantity = packageQuantity || '';
-    const layers = core.buildNutritionJarLayers(items);
-    const canvas = $('nutrition-jar-canvas');
+    const layers = core.buildNutritionLayers(items);
+    const canvas = $('nutrition-package-canvas');
     const context = canvas.getContext('2d');
-    const component = $('nutrition-jar-component');
+    const component = $('nutrition-package-component');
     if (!context || !layers.length) {
       show(component, false);
       updateProductVisualsVisibility();
       return;
     }
 
-    $('nutrition-jar-title').textContent = 'Besin değerleri kavanozu';
-    $('nutrition-jar-subtitle').textContent = 'Yetişkin referans payı en düşük olan besin üstte';
+    $('nutrition-package-title').textContent = 'Besin değerleri';
+    $('nutrition-package-subtitle').textContent = 'Yetişkin referans payı en düşük olan besin üstte · dikey paket silüeti';
     const logicalWidth = 346;
     const logicalHeight = 517;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -1239,13 +1365,14 @@
     }
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     context.clearRect(0, 0, logicalWidth, logicalHeight);
+    drawPackageBase(context);
 
-    const fractions = core.nutritionJarHeightFractions(layers);
-    const topLimit = 160;
-    const bottomLimit = 462;
+    const fractions = core.nutritionLayerHeightFractions(layers);
+    const topLimit = PACKAGE_CONTENT_TOP;
+    const bottomLimit = PACKAGE_CONTENT_BOTTOM;
     const totalHeight = bottomLimit - topLimit;
     const positions = [];
-    jarInteriorPath(context);
+    packageInteriorPath(context);
     context.save();
     context.clip();
     let top = topLimit;
@@ -1261,7 +1388,7 @@
     });
     context.restore();
 
-    jarInteriorPath(context);
+    packageInteriorPath(context);
     context.save();
     context.clip();
     const accessibleLayers = [];
@@ -1273,8 +1400,9 @@
       accessibleLayers.push(`${layer.label}, ${amount}, yetişkin referans alımının yaklaşık ${reference}’i`);
     });
     context.restore();
-    $('nutrition-jar-accessible-description').textContent = `Besin kavanozu katmanları yukarıdan aşağıya, yetişkin referans payı düşükten yükseğe: ${accessibleLayers.join('; ')}.`;
-    $('nutrition-jar-note').textContent = 'Yalnızca bildirilen besin değerleri gösterilir. Sıralama, kcal ve gram gibi farklı birimleri karşılaştırabilmek için yetişkin referans alım yüzdesine göredir. Katman yükseklikleri, renkleri ve dokuları temsildir; gerçek ürün bileşimini veya oranını göstermez.';
+    drawPackageFinish(context);
+    $('nutrition-package-accessible-description').textContent = `Dikey paket silüetindeki besin katmanları yukarıdan aşağıya, yetişkin referans payı düşükten yükseğe: ${accessibleLayers.join('; ')}.`;
+    $('nutrition-visual-note').textContent = 'Yalnızca bildirilen besin değerleri gösterilir. Sıralama, kcal ve gram gibi farklı birimleri karşılaştırabilmek için yetişkin referans alım yüzdesine göredir. Katman yükseklikleri, renkleri ve dokuları temsildir. Paket silüeti şematiktir; gerçek ürün ambalajını veya ürün bileşimini temsil etmez. Bildirilmeyen değerler gösterilmez.';
     renderNutritionPackageNote(items, packageQuantity);
     show(component, true);
     updateProductVisualsVisibility();

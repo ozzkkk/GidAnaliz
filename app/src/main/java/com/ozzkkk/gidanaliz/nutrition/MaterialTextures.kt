@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import com.ozzkkk.gidanaliz.R
 
-internal data class JarMaterialTextures(
+internal data class MaterialTextures(
     val crystals: ImageBitmap,
     val grain: ImageBitmap,
     val liquid: ImageBitmap,
@@ -25,11 +25,11 @@ internal data class JarMaterialTextures(
 )
 
 @Composable
-internal fun rememberJarMaterialTextures(): JarMaterialTextures {
+internal fun rememberMaterialTextures(): MaterialTextures {
     val applicationContext = LocalContext.current.applicationContext
     return remember(applicationContext) {
         val resources = applicationContext.resources
-        JarMaterialTextures(
+        MaterialTextures(
             crystals = BitmapFactory.decodeResource(resources, R.drawable.nutrition_crystal_texture).asImageBitmap(),
             grain = BitmapFactory.decodeResource(resources, R.drawable.nutrition_grain_texture).asImageBitmap(),
             liquid = BitmapFactory.decodeResource(resources, R.drawable.nutrition_liquid_texture).asImageBitmap(),
@@ -39,7 +39,7 @@ internal fun rememberJarMaterialTextures(): JarMaterialTextures {
     }
 }
 
-internal fun DrawScope.drawJarMaterialTexture(
+internal fun DrawScope.drawMaterialTexture(
     texture: ImageBitmap,
     top: Float,
     bottom: Float,

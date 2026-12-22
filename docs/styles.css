@@ -66,7 +66,7 @@ textarea { resize:vertical; line-height:1.5; }
 .privacy-note span:first-child { flex:none; }
 .status-message { margin-top:14px; padding:10px 12px; border-radius:11px; background:#f4f8f4; color:#506257; font-size:12px; line-height:1.45; }
 .status-message.is-error { color:#8e3c37; background:#fff0ee; }
-.result-heading-row, .product-topline, .section-title-row, .jar-heading, .camera-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.result-heading-row, .product-topline, .section-title-row, .package-heading, .camera-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .result-heading-row h2, .product-topline h2 { margin-top:2px; }
 .result-copy { margin:13px 0 5px; color:#34453a; font-size:14px; line-height:1.6; }
 .status-pill { flex:none; border-radius:999px; padding:7px 10px; font-size:10px; font-weight:800; white-space:nowrap; background:var(--green-soft); color:var(--green-dark); }
@@ -99,12 +99,12 @@ input[type="radio"], input[type="checkbox"] { accent-color:var(--green); }
 .source-text { margin:9px 0 4px; padding:10px 12px; border-left:3px solid #d6a34f; border-radius:0 10px 10px 0; background:#fff8ed; color:#6f5b39; font-size:12px; }
 .product-visuals { display:grid; grid-template-columns:1fr; align-items:stretch; gap:12px; margin-top:15px; }
 @media (min-width:700px) {
-  .product-visuals.has-photo.has-nutrition-jar,
-  .product-visuals.has-photo.has-content-jar,
-  .product-visuals.has-nutrition-jar.has-content-jar { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .product-visuals.has-photo.has-nutrition-package,
+  .product-visuals.has-photo.has-ingredient-package,
+  .product-visuals.has-nutrition-package.has-ingredient-package { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (min-width:1050px) {
-  .product-visuals.has-photo.has-nutrition-jar.has-content-jar { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .product-visuals.has-photo.has-nutrition-package.has-ingredient-package { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 .product-image-panel { min-width:0; margin:0; padding:15px; border:1px solid #e5ece5; border-radius:16px; background:#f7faf7; }
 .product-image-heading { margin-bottom:8px; }
@@ -114,14 +114,14 @@ input[type="radio"], input[type="checkbox"] { accent-color:var(--green); }
 .product-image.is-loading { opacity:0; }
 .product-image-status { position:absolute; inset:0; display:grid; place-items:center; margin:0; padding:14px; color:var(--muted); font-size:11px; line-height:1.5; text-align:center; }
 .product-image-credit { margin:9px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
-.jar-component { margin-top:15px; padding:15px; border:1px solid #e5ece5; border-radius:16px; background:#f7faf7; }
-.product-visuals .jar-component { margin-top:0; }
-.jar-heading { align-items:center; margin-bottom:8px; }
-.jar-heading p { margin:4px 0 0; color:var(--muted); font-size:11px; }
-.jar-stage { position:relative; width:min(100%, 290px); aspect-ratio:346 / 517; margin:6px auto 9px; background:#fff; border-radius:13px; overflow:hidden; }
-.jar-stage canvas, .jar-stage img { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+.package-component { margin-top:15px; padding:15px; border:1px solid #e5ece5; border-radius:16px; background:#f7faf7; }
+.product-visuals .package-component { margin-top:0; }
+.package-heading { align-items:center; margin-bottom:8px; }
+.package-heading p { margin:4px 0 0; color:var(--muted); font-size:11px; }
+.package-stage { position:relative; width:min(100%, 290px); aspect-ratio:346 / 517; margin:6px auto 9px; background:#fff; border-radius:13px; overflow:hidden; }
+.package-stage canvas { position:absolute; inset:0; width:100%; height:100%; }
 .visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
-.jar-note { margin:9px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
+.package-note { margin:9px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
 .nutrition-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:12px 0 0; }
 .nutrition-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border-radius:10px; background:#f5f8f5; }
 .nutrition-item dt { color:#5e6b61; font-size:11px; }

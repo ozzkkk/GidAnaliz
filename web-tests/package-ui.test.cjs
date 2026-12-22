@@ -7,21 +7,25 @@ const path = require('node:path');
 
 const site = path.join(__dirname, '..', 'docs');
 
-test('nutrition jar, content jar and product photo render in the requested order', () => {
+test('vertical package silhouettes, ingredient layers, nutrition layers and photo render in order', () => {
   const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(site, 'app.js'), 'utf8');
-  const nutritionIndex = html.indexOf('id="nutrition-jar-component"');
-  const contentIndex = html.indexOf('id="jar-component"');
+  const nutritionIndex = html.indexOf('id="nutrition-package-component"');
+  const ingredientIndex = html.indexOf('id="ingredient-package-component"');
   const photoIndex = html.indexOf('id="product-image-panel"');
-  assert.ok(nutritionIndex >= 0 && nutritionIndex < contentIndex && contentIndex < photoIndex);
-  assert.doesNotMatch(html, /id="ingredient-legend"/);
-  assert.match(html, /id="nutrition-jar-canvas"[^>]+aria-describedby="nutrition-jar-accessible-description"/);
-  assert.match(html, /id="jar-title"/);
-  assert.match(html, /id="jar-canvas"[^>]+aria-describedby="jar-accessible-description"/);
+  assert.ok(nutritionIndex >= 0 && nutritionIndex < ingredientIndex && ingredientIndex < photoIndex);
+  assert.match(html, /id="nutrition-package-canvas"[^>]+aria-describedby="nutrition-package-accessible-description"[^>]+aria-label="[^"]*dikey paket silüeti/);
+  assert.match(html, /id="ingredient-package-canvas"[^>]+aria-describedby="ingredient-package-accessible-description"[^>]+aria-label="[^"]*dikey paket silüeti/);
+  assert.match(app, /function packageInteriorPath\(context\)/);
+  assert.match(app, /function packageOuterPath\(context\)/);
+  assert.match(app, /function drawPackageBase\(context\)/);
+  assert.match(app, /function drawPackageFinish\(context\)/);
+  assert.match(app, /const PACKAGE_CONTENT_TOP = 69/);
+  assert.match(app, /const PACKAGE_CONTENT_BOTTOM = 444/);
   assert.match(app, /function drawIngredientLabel\(/);
   assert.match(app, /core\.buildIngredientCompositionLayers\(entries\)/);
   assert.match(app, /core\.ingredientCompositionHeightFractions\(layers\)/);
-  assert.match(app, /function renderNutritionJar\(items, packageQuantity\)/);
+  assert.match(app, /function renderNutritionPackage\(items, packageQuantity\)/);
   assert.match(app, /function renderIngredientPackageNote\(/);
   assert.match(app, /function renderIngredientNutritionNote\(/);
   assert.match(app, /ingredient-nutrition-note/);
@@ -45,5 +49,8 @@ test('nutrition jar, content jar and product photo render in the requested order
   assert.match(app, /nutrition-liquid-texture\.jpg/);
   assert.match(app, /nutrition-sparkling-texture\.jpg/);
   assert.match(app, /nutrition-cola-texture\.jpg/);
+  assert.match(app, /Dikey paket silüeti şematiktir/);
   assert.match(app, /renderProductPhoto\(normalized, generation\)/);
+  assert.doesNotMatch(html, /kavanoz|ingredient_jar_overlay|jar-component/i);
+  assert.doesNotMatch(app, /kavanoz|jarInteriorPath|renderJar|renderNutritionJar/i);
 });

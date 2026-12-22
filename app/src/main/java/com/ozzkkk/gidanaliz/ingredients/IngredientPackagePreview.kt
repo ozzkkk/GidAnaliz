@@ -1,7 +1,6 @@
 package com.ozzkkk.gidanaliz.ingredients
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -24,38 +23,40 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_ASPECT_RATIO
+import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_BOTTOM_FRACTION
+import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION
+import com.ozzkkk.gidanaliz.PRODUCT_PACKAGE_CONTENT_TOP_FRACTION
 import com.ozzkkk.gidanaliz.ProductIngredientData
-import com.ozzkkk.gidanaliz.R
-import com.ozzkkk.gidanaliz.nutrition.JarMaterialTextures
+import com.ozzkkk.gidanaliz.drawProductPackageBase
+import com.ozzkkk.gidanaliz.drawProductPackageFinish
+import com.ozzkkk.gidanaliz.nutrition.MaterialTextures
+import com.ozzkkk.gidanaliz.productPackageInteriorPath
 import com.ozzkkk.gidanaliz.nutrition.NutritionAnalysis
 import com.ozzkkk.gidanaliz.nutrition.PackageNutritionSummary
 import com.ozzkkk.gidanaliz.nutrition.PackageQuantityParser
-import com.ozzkkk.gidanaliz.nutrition.drawJarMaterialTexture
-import com.ozzkkk.gidanaliz.nutrition.rememberJarMaterialTextures
+import com.ozzkkk.gidanaliz.nutrition.drawMaterialTexture
+import com.ozzkkk.gidanaliz.nutrition.rememberMaterialTextures
 import java.text.DecimalFormat
 import java.text.Normalizer
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 
-private const val JAR_IMAGE_ASPECT_RATIO = 346f / 517f
-private val JarCardShape = RoundedCornerShape(16.dp)
+private val IngredientPackageCardShape = RoundedCornerShape(16.dp)
 
 /**
- * Real-glass jar with ingredient-specific textures and in-layer labels. Label-declared percentages
- * take priority; Open Food Facts estimates are marked approximate, while missing amounts stay unassigned.
+ * Vertical package silhouette with ingredient-specific textures and in-layer labels. Label-declared
+ * percentages take priority; Open Food Facts estimates are marked approximate, while missing amounts stay unassigned.
  */
 @Composable
-fun IngredientJarPreview(
+fun IngredientPackagePreview(
     ingredientsText: String?,
     modifier: Modifier = Modifier,
     isUserEntered: Boolean = false,
@@ -74,8 +75,7 @@ fun IngredientJarPreview(
     val compositionPlan = remember(ingredients) { IngredientCompositionLayout.build(ingredients) }
     val layers = compositionPlan.layers
     val heightFractions = remember(compositionPlan) { layers.map { it.shareFraction } }
-    val textures = rememberJarMaterialTextures()
-    val jarPainter = painterResource(R.drawable.ingredient_jar_overlay)
+    val textures = rememberMaterialTextures()
     val ingredientPackageSummary = remember(ingredients, packageQuantity, compositionPlan) {
         ingredientPackageSummary(ingredients, packageQuantity, compositionPlan)
     }
@@ -89,20 +89,20 @@ fun IngredientJarPreview(
             .padding(top = 12.dp)
             .background(
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
-                JarCardShape
+                IngredientPackageCardShape
             )
             .padding(14.dp)
     ) {
         Text(
-            "İçerik kavanozu",
+            "İçerik dağılımı",
             color = Color(0xFF237A4B),
             style = MaterialTheme.typography.titleSmall
         )
         Text(
             if (compositionPlan.hasEstimatedPercentages) {
-                "Ambalaj beyanları ve Open Food Facts tahminleri."
+                "Ambalaj beyanları ve Open Food Facts tahminleri · dikey paket şeması."
             } else {
-                "Ambalajda yüzdesi bildirilen içerikler ve belirtilmeyen kalan pay."
+                "Ambalajda bildirilen yüzdeler ve kalan pay · dikey paket şeması."
             },
             modifier = Modifier.padding(top = 3.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -119,15 +119,16 @@ fun IngredientJarPreview(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth(0.9f)
-                    .aspectRatio(JAR_IMAGE_ASPECT_RATIO),
+                    .aspectRatio(PRODUCT_PACKAGE_ASPECT_RATIO),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawJarContents(layers, heightFractions, textures)
+                    drawProductPackageBase()
+                    drawIngredientPackageContents(layers, heightFractions, textures)
                 }
 
                 val layerCenters = remember(heightFractions) {
-                    var currentBottom = 0.94
+                    var currentBottom = PRODUCT_PACKAGE_CONTENT_BOTTOM_FRACTION.toDouble()
                     heightFractions.map { fraction ->
                         val center = currentBottom - fraction / 2.0
                         currentBottom -= fraction
@@ -137,7 +138,7 @@ fun IngredientJarPreview(
                 layers.forEachIndexed { index, layer ->
                     val fraction = heightFractions.getOrElse(index) { 0.0 }
                     val centerY = layerCenters.getOrElse(index) { 0.5f }
-                    val layerHeightDp = maxHeight.value * 0.65f * fraction.toFloat()
+                    val layerHeightDp = maxHeight.value * PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION * fraction.toFloat()
                     val compact = layerHeightDp < 30f
                     val labelFontSize = if (compact) {
                         (layerHeightDp * 0.34f).coerceIn(6f, 8.5f).sp
@@ -162,7 +163,7 @@ fun IngredientJarPreview(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .offset(y = maxHeight * (centerY - 0.5f))
-                            .widthIn(max = maxWidth * 0.56f)
+                            .widthIn(max = maxWidth * 0.52f)
                             .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(7.dp))
                             .border(1.dp, Color(0x57234C30), RoundedCornerShape(7.dp))
                             .padding(horizontal = 8.dp, vertical = if (compact) 1.dp else 3.dp),
@@ -192,12 +193,9 @@ fun IngredientJarPreview(
                     }
                 }
 
-                Image(
-                    painter = jarPainter,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.FillBounds
-                )
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawProductPackageFinish()
+                }
             }
         }
 
@@ -248,8 +246,9 @@ private fun explanationText(
     plan: IngredientCompositionPlan
 ): String {
     val origin = if (isUserEntered) "Girilen" else "Kaynakta"
+    val silhouetteNote = "Dikey paket silüeti şematiktir; gerçek ürün ambalajının biçimini veya malzemelerin gerçek yoğunluğunu göstermez."
     if (!plan.hasDeclaredPercentages && !plan.hasEstimatedPercentages) {
-        return "$origin içindekiler bilgisinde açık etiket yüzdesi veya Open Food Facts tahmini yok. Katmanlar eşit ve temsili gösterilir; gerçek oranı göstermez."
+        return "$origin içindekiler bilgisinde açık etiket yüzdesi veya Open Food Facts tahmini yok. Katmanlar eşit ve temsili gösterilir; gerçek oranı göstermez. $silhouetteNote"
     }
 
     if (plan.percentagesInconsistent) {
@@ -259,15 +258,15 @@ private fun explanationText(
             "Ambalajda beyan edilen yüzdeler"
         }
         val estimateCaveat = if (plan.hasEstimatedPercentages) {
-            " Tahminler üretici reçetesi değildir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz. Kavanoz şematiktir ve malzemelerin gerçek yoğunluğunu göstermez."
+            " Tahminler üretici reçetesi değildir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz."
         } else {
             ""
         }
-        return "$sources toplamı %${formatPercent(plan.quantifiedPercentTotal)} ile tutarlı değil. Katman yükseklikleri yalnızca görsel karşılaştırma için normalize edildi.$estimateCaveat"
+        return "$sources toplamı %${formatPercent(plan.quantifiedPercentTotal)} ile tutarlı değil. Katman yükseklikleri yalnızca görsel karşılaştırma için normalize edildi.$estimateCaveat $silhouetteNote"
     }
 
     if (plan.hasEstimatedPercentages) {
-        val disclaimer = "Open Food Facts yüzdeleri tahmindir; üretici tarafından doğrulanmış reçete miktarı değildir. Ambalajda açıkça belirtilen yüzdeler önceliklidir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz. Kavanoz şematiktir ve malzemelerin gerçek yoğunluğunu göstermez."
+        val disclaimer = "Open Food Facts yüzdeleri tahmindir; üretici tarafından doğrulanmış reçete miktarı değildir. Ambalajda açıkça belirtilen yüzdeler önceliklidir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz. $silhouetteNote"
         return when {
             plan.unmeasuredIngredientNames.isNotEmpty() -> {
                 val names = plan.unmeasuredIngredientNames.joinToString(", ")
@@ -276,19 +275,19 @@ private fun explanationText(
             plan.quantifiedPercentTotal < 100.0 ->
                 "$disclaimer Tahmin edilen ve beyan edilen yüzdeler toplamı yaklaşık %${formatPercent(plan.quantifiedPercentTotal)}; kalan pay Open Food Facts verisinde tahmin edilmemiştir."
             else ->
-                "$disclaimer Kavanoz katmanları mevcut yüzdeleri görselleştirir; yoğunluk veya üretim reçetesini göstermez."
+                "$disclaimer Katmanlar mevcut yüzdeleri karşılaştırır; gerçek üretim reçetesini göstermez."
         }
     }
 
     return when {
         plan.unmeasuredIngredientNames.isNotEmpty() -> {
             val names = plan.unmeasuredIngredientNames.joinToString(", ")
-            "Ambalajda açıkça belirtilen yüzdeler korunur. Yüzdesi belirtilmeyen içerikler ($names), kalan payda birlikte gösterilir; bu pay katkı maddesi anlamına gelmez."
+            "Ambalajda açıkça belirtilen yüzdeler korunur. Yüzdesi belirtilmeyen içerikler ($names), kalan payda birlikte gösterilir; bu pay katkı maddesi anlamına gelmez. $silhouetteNote"
         }
         plan.declaredPercentTotal < 100.0 ->
-            "Ambalajda açıkça verilen yüzdeler toplamı %${formatPercent(plan.declaredPercentTotal)}. Kalan yaklaşık %${formatPercent(100.0 - plan.declaredPercentTotal)} “bildirilmeyen kısım”dır; ana içerik veya katkı maddesi olduğu varsayılmaz."
+            "Ambalajda açıkça verilen yüzdeler toplamı %${formatPercent(plan.declaredPercentTotal)}. Kalan yaklaşık %${formatPercent(100.0 - plan.declaredPercentTotal)} “bildirilmeyen kısım”dır; ana içerik veya katkı maddesi olduğu varsayılmaz. $silhouetteNote"
         else ->
-            "Ambalajda açıkça beyan edilen içerik yüzdeleri gösterilir; yüzdesi olmayan miktarlar uydurulmaz."
+            "Ambalajda açıkça beyan edilen içerik yüzdeleri gösterilir; yüzdesi olmayan miktarlar uydurulmaz. $silhouetteNote"
     }
 }
 
@@ -332,36 +331,24 @@ private fun ingredientPackageSummary(
     return "Ambalajda açıkça beyan edilen yüzdelere göre tam ${formatAmount(quantity.amount)} g pakette: ${amounts.joinToString("; ")}.$caveat"
 }
 
-private fun DrawScope.drawJarContents(
+private fun DrawScope.drawIngredientPackageContents(
     layers: List<IngredientCompositionLayer>,
     heightFractions: List<Double>,
-    textures: JarMaterialTextures
+    textures: MaterialTextures
 ) {
     val width = size.width
     val height = size.height
-    val interior = Path().apply {
-        moveTo(width * 0.29f, height * 0.275f)
-        cubicTo(width * 0.29f, height * 0.305f, width * 0.225f, height * 0.305f, width * 0.185f, height * 0.33f)
-        cubicTo(width * 0.15f, height * 0.35f, width * 0.135f, height * 0.39f, width * 0.135f, height * 0.435f)
-        lineTo(width * 0.125f, height * 0.89f)
-        cubicTo(width * 0.125f, height * 0.93f, width * 0.17f, height * 0.945f, width * 0.27f, height * 0.945f)
-        lineTo(width * 0.73f, height * 0.945f)
-        cubicTo(width * 0.83f, height * 0.945f, width * 0.875f, height * 0.93f, width * 0.875f, height * 0.89f)
-        lineTo(width * 0.865f, height * 0.435f)
-        cubicTo(width * 0.865f, height * 0.39f, width * 0.85f, height * 0.35f, width * 0.815f, height * 0.33f)
-        cubicTo(width * 0.775f, height * 0.305f, width * 0.71f, height * 0.305f, width * 0.71f, height * 0.275f)
-        close()
-    }
+    val interior = productPackageInteriorPath(width, height)
 
     clipPath(interior) {
         drawRect(
             color = Color(0xFFF7F5EF).copy(alpha = 0.38f),
-            topLeft = Offset(0f, height * 0.27f),
-            size = Size(width, height * 0.68f)
+            topLeft = Offset(0f, height * PRODUCT_PACKAGE_CONTENT_TOP_FRACTION),
+            size = Size(width, height * PRODUCT_PACKAGE_CONTENT_HEIGHT_FRACTION)
         )
 
-        val fillTop = height * 0.29f
-        val fillBottom = height * 0.94f
+        val fillTop = height * PRODUCT_PACKAGE_CONTENT_TOP_FRACTION
+        val fillBottom = height * PRODUCT_PACKAGE_CONTENT_BOTTOM_FRACTION
         val fillHeight = fillBottom - fillTop
         var currentBottom = fillBottom
 
@@ -394,7 +381,7 @@ private fun DrawScope.drawIngredientLayer(
     layer: IngredientCompositionLayer,
     top: Float,
     bottom: Float,
-    textures: JarMaterialTextures
+    textures: MaterialTextures
 ) {
     val layerHeight = (bottom - top).coerceAtLeast(1f)
     val width = size.width
@@ -418,7 +405,7 @@ private fun DrawScope.drawIngredientLayer(
         layer.material == IngredientMaterial.SALT || layer.material == IngredientMaterial.SUGAR -> textures.crystals
         else -> textures.grain
     }
-    drawJarMaterialTexture(
+    drawMaterialTexture(
         texture = texture,
         top = top,
         bottom = bottom,

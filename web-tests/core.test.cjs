@@ -21,15 +21,15 @@ test('translated display retains source-declared percentages and separators', ()
   assert.equal(entries[2].declaredPercent, null);
 });
 
-test('jar layers order measured percentages low-to-high and keep unknown amounts unknown', () => {
+test('ingredient layers order measured percentages low-to-high and keep unknown amounts unknown', () => {
   const entries = core.parseIngredients('Sugar 20%, Wheat flour, Cocoa 5%, Salt');
-  const layers = core.buildJarLayers(entries);
+  const layers = core.buildIngredientLayerFallback(entries);
   assert.deepEqual(layers.map((layer) => layer.ingredient.name), ['Salt', 'Wheat flour', 'Cocoa', 'Sugar']);
   assert.equal(layers[0].hasDeclaredPercent, false);
   assert.equal(layers[1].hasDeclaredPercent, false);
   assert.equal(layers[2].ingredient.declaredPercent, 5);
   assert.equal(layers[3].ingredient.declaredPercent, 20);
-  const heights = core.jarHeightFractions(layers);
+  const heights = core.ingredientLayerHeightFractions(layers);
   assert.ok(Math.abs(heights.reduce((sum, height) => sum + height, 0) - 1) < 1e-12);
   assert.equal(heights[2] / heights[3], 0.25);
 });
@@ -102,7 +102,7 @@ test('Open Food Facts estimates leave unmatched ingredients in the unmeasured re
   assert.deepEqual(unmatched.map((entry) => entry.openFoodFactsPercentEstimate), [null, null]);
 });
 
-test('declared and estimated ingredient shares are normalized for the jar when their total conflicts', () => {
+test('declared and estimated ingredient shares are normalized for display when their total conflicts', () => {
   const entries = core.attachOpenFoodFactsEstimates(
     core.parseIngredients('Hazelnut paste (10%), Sugar, Flour'),
     [
@@ -139,12 +139,12 @@ test('package quantity parser scales matching nutrition basis and rejects mass-v
   assert.deepEqual(volumeTotals.map((item) => item.packageAmount), [50]);
 });
 
-test('jar material names match salt, yeast and rye flour ingredients', () => {
+test('ingredient material names match salt, yeast and rye flour ingredients', () => {
   assert.equal(core.classifyMaterial('tuz'), 'salt');
   assert.equal(core.classifyMaterial('maya'), 'yeast');
   assert.equal(core.classifyMaterial('çavdar_unu'), 'flour');
   assert.equal(core.classifyMaterial('Tam tahıllı çavdar unu'), 'flour');
-  assert.equal(core.formatJarLabel('_çavdar_unu (29 g*)'), 'Çavdar unu (29 g*)');
+  assert.equal(core.formatLayerLabel('_çavdar_unu (29 g*)'), 'Çavdar unu (29 g*)');
 });
 
 test('product photos are limited to HTTPS Open Food Facts image hosts', () => {
@@ -198,8 +198,8 @@ test('product photo candidates prefer front imagery, language variants and safe 
   ]);
 });
 
-test('nutrition jar sorts the lowest adult-reference share at the top and sizes reported layers', () => {
-  const layers = core.buildNutritionJarLayers([
+test('nutrition layers sort the lowest adult-reference share at the top and size reported layers', () => {
+  const layers = core.buildNutritionLayers([
     { id: 'energy', label: 'Enerji', amount: 334, unit: 'kcal', basis: '100g', referencePercent: 16.7, order: 0 },
     { id: 'fat', label: 'Yağ', amount: 1.5, unit: 'g', basis: '100g', referencePercent: 1.5 / 70 * 100, order: 1 },
     { id: 'saturatedFat', label: 'Doymuş yağ', amount: 0.4, unit: 'g', basis: '100g', referencePercent: 2, order: 2 },
@@ -213,19 +213,19 @@ test('nutrition jar sorts the lowest adult-reference share at the top and sizes 
   assert.deepEqual(layers.map((layer) => layer.id), [
     'sugars', 'saturatedFat', 'fat', 'salt', 'energy', 'proteins', 'carbohydrates'
   ]);
-  const heights = core.nutritionJarHeightFractions(layers);
+  const heights = core.nutritionLayerHeightFractions(layers);
   assert.equal(heights.length, 7);
   assert.ok(Math.abs(heights.reduce((sum, height) => sum + height, 0) - 1) < 1e-12);
   assert.ok(heights[0] >= 0.11);
   assert.ok(heights[0] < heights[heights.length - 1]);
 });
 
-test('all-zero nutrition jar layers remain visible with equal illustrative heights', () => {
-  const layers = core.buildNutritionJarLayers([
+test('all-zero nutrition layers remain visible with equal illustrative heights', () => {
+  const layers = core.buildNutritionLayers([
     { id: 'fat', label: 'Yağ', amount: 0, unit: 'g', basis: '100g', referencePercent: 0, order: 1 },
     { id: 'sugars', label: 'Şekerler', amount: 0, unit: 'g', basis: '100g', referencePercent: 0, order: 4 }
   ]);
-  assert.deepEqual(core.nutritionJarHeightFractions(layers), [0.5, 0.5]);
+  assert.deepEqual(core.nutritionLayerHeightFractions(layers), [0.5, 0.5]);
 });
 
 test('photo candidate selection rejects unsafe URLs and handles missing product data', () => {
@@ -243,9 +243,9 @@ test('photo candidate selection rejects unsafe URLs and handles missing product 
   }), ['https://images.openfoodfacts.org/images/products/123/front_tr.400.jpg']);
 });
 
-test('all-unknown jar layers fill the full jar without inventing percentages', () => {
-  const layers = core.buildJarLayers(core.parseIngredients('Flour, cocoa, salt'));
-  const heights = core.jarHeightFractions(layers);
+test('all-unknown ingredient layers fill the package without inventing percentages', () => {
+  const layers = core.buildIngredientLayerFallback(core.parseIngredients('Flour, cocoa, salt'));
+  const heights = core.ingredientLayerHeightFractions(layers);
   assert.deepEqual(heights, [1 / 3, 1 / 3, 1 / 3]);
   assert.equal(heights.reduce((sum, height) => sum + height, 0), 1);
   assert.ok(layers.every((layer) => !layer.hasDeclaredPercent && layer.ingredient.declaredPercent == null));

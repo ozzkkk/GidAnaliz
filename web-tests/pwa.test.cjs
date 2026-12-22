@@ -29,7 +29,7 @@ test('PWA icon files match the manifest dimensions and the iOS touch icon size',
   assert.deepEqual(pngDimensions(path.join(site, 'assets', 'apple-touch-icon.png')), { width: 180, height: 180 });
 });
 
-test('jar material textures are optimized JPEGs shared by web and Android', () => {
+test('material textures are optimized JPEGs shared by web and Android', () => {
   const textureNames = [
     'nutrition-crystal-texture.jpg',
     'nutrition-grain-texture.jpg',
@@ -55,7 +55,8 @@ test('mobile HTML links the manifest, service worker script and Apple web-app me
   assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
   assert.match(html, /apple-mobile-web-app-capable" content="yes"/);
   assert.match(pwaScript, /serviceWorker\.register\('\.\/sw\.js'\)/);
-  assert.match(worker, /gidanaliz-shell-v11/);
+  assert.match(worker, /gidanaliz-shell-v12/);
+  assert.doesNotMatch(worker, /ingredient_jar_overlay/);
   assert.match(worker, /client\.navigate\(client\.url\)/);
   assert.match(worker, /assets\/nutrition-crystal-texture\.jpg/);
   assert.match(worker, /assets\/nutrition-grain-texture\.jpg/);

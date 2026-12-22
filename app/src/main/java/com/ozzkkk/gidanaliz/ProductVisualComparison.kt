@@ -29,15 +29,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
-import com.ozzkkk.gidanaliz.ingredients.IngredientJarPreview
+import com.ozzkkk.gidanaliz.ingredients.IngredientPackagePreview
 import com.ozzkkk.gidanaliz.ingredients.IngredientTextParser
 import com.ozzkkk.gidanaliz.nutrition.NutritionAnalyzer
-import com.ozzkkk.gidanaliz.nutrition.NutritionJarPreview
+import com.ozzkkk.gidanaliz.nutrition.NutritionPackagePreview
 
 private const val PRODUCT_IMAGE_ASPECT_RATIO = 346f / 517f
 private val ProductVisualCardShape = RoundedCornerShape(16.dp)
 
-/** Renders the nutrition jar, ingredient jar, and source photo in the requested reading order. */
+/** Renders the nutrition package view, ingredient package view, and source photo in reading order. */
 @Composable
 fun ProductVisualComparison(
     product: ProductData,
@@ -57,9 +57,9 @@ fun ProductVisualComparison(
         NutritionAnalyzer.analyze(product.nutriments)
     }
     val ingredientEntries = remember(ingredientsText) { IngredientTextParser.parse(ingredientsText) }
-    val hasIngredientJar = ingredientEntries.isNotEmpty()
-    val hasNutritionJar = nutrition.reportedNutrientCount > 0
-    val visualCount = listOf(hasNutritionJar, hasIngredientJar, hasPhoto).count { it }
+    val hasIngredientPackage = ingredientEntries.isNotEmpty()
+    val hasNutritionPackage = nutrition.reportedNutrientCount > 0
+    val visualCount = listOf(hasNutritionPackage, hasIngredientPackage, hasPhoto).count { it }
     val productName = product.productName?.takeIf { it.isNotBlank() } ?: "Ürün"
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -70,16 +70,16 @@ fun ProductVisualComparison(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                if (hasNutritionJar) {
-                    NutritionJarPreview(
+                if (hasNutritionPackage) {
+                    NutritionPackagePreview(
                         analysis = nutrition,
                         isUserEntered = isUserEntered,
                         modifier = Modifier.weight(1f),
                         packageQuantity = product.quantity
                     )
                 }
-                if (hasIngredientJar) {
-                    IngredientJarPreview(
+                if (hasIngredientPackage) {
+                    IngredientPackagePreview(
                         ingredientsText = ingredientsText,
                         modifier = Modifier.weight(1f),
                         isUserEntered = isUserEntered,
@@ -95,15 +95,15 @@ fun ProductVisualComparison(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (hasNutritionJar) {
-                    NutritionJarPreview(
+                if (hasNutritionPackage) {
+                    NutritionPackagePreview(
                         analysis = nutrition,
                         isUserEntered = isUserEntered,
                         packageQuantity = product.quantity
                     )
                 }
-                if (hasIngredientJar) {
-                    IngredientJarPreview(
+                if (hasIngredientPackage) {
+                    IngredientPackagePreview(
                         ingredientsText = ingredientsText,
                         isUserEntered = isUserEntered,
                         packageQuantity = product.quantity,
