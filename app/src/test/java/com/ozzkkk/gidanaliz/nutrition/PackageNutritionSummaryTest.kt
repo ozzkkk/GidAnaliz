@@ -30,6 +30,26 @@ class PackageNutritionSummaryTest {
     }
 
     @Test
+    fun `shows package salt nutrient total separately from unquantified ingredient mass`() {
+        val analysis = NutritionAnalysis(
+            nutrients = listOf(
+                NutrientAssessment(NutrientId.SALT, 0.3, NutrientBasis.PER_100G, 5),
+                NutrientAssessment(NutrientId.SUGARS, 8.0, NutrientBasis.PER_100G, 9)
+            ),
+            reportedNutrientCount = 2,
+            referenceNote = ""
+        )
+
+        val summary = PackageNutritionSummary.buildIngredientRelated(analysis, "400 g")
+
+        assertTrue(summary.contains("tam 400 g pakette"))
+        assertTrue(summary.contains("Tuz 1,2 g"))
+        assertTrue(summary.contains("Şekerler 32 g"))
+        assertTrue(summary.contains("besin tablosu toplamlarıdır, içerik gramajı değildir ve kalan paya ayrıca eklenmez"))
+        assertTrue(summary.contains("tuz değeri, eklenmiş tuzun gramajını tek başına kanıtlamaz"))
+    }
+
+    @Test
     fun `does not convert between package mass and per volume nutrition basis`() {
         val analysis = NutritionAnalysis(
             nutrients = listOf(

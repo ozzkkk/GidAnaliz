@@ -212,7 +212,7 @@
     if (remainderPercent > 1e-8) {
       layers.push({
         ingredient: {
-          name: unmeasured.length ? 'Miktarı belirtilmeyen içerikler' : 'Bildirilmeyen kısım',
+          name: unmeasured.length ? 'Yüzdesi belirtilmeyen içerikler' : 'Bildirilmeyen kısım',
           declaredPercent: null,
           raw: '',
           percentSuffix: '',

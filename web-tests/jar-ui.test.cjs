@@ -23,9 +23,14 @@ test('nutrition jar, content jar and product photo render in the requested order
   assert.match(app, /core\.ingredientCompositionHeightFractions\(layers\)/);
   assert.match(app, /function renderNutritionJar\(items, packageQuantity\)/);
   assert.match(app, /function renderIngredientPackageNote\(/);
+  assert.match(app, /function renderIngredientNutritionNote\(/);
+  assert.match(app, /ingredient-nutrition-note/);
+  assert.match(app, /Yüzdesi belirtilmeyen içerikler/);
+  assert.match(app, /tuz değeri, eklenmiş tuzun gramajını tek başına kanıtlamaz/);
+  assert.match(app, /kalan paya ayrıca eklenmez/);
   assert.match(app, /core\.scaleNutrientsToPackage\(items, packageQuantity\)/);
   assert.match(app, /farklı 100 g\/100 ml tabanındaki değerler ölçeklenmedi/);
-  assert.match(app, /kalan pay katkı maddesi olarak tanımlanmaz/);
+  assert.match(app, /bu pay katkı maddesi anlamına gelmez/);
   assert.match(app, /function drawMaterialTexture\(/);
   assert.match(app, /NUTRITION_LAYER_TEXTURES\[layer\.id\]/);
   assert.match(app, /energy: 'sparkling'/);

@@ -67,7 +67,7 @@ object IngredientCompositionLayout {
         val remainderPercent = (100.0 - declaredTotal).coerceAtLeast(0.0)
         if (remainderPercent > 1e-8) {
             val remainderLabel = if (unmeasured.isNotEmpty()) {
-                "Miktarı belirtilmeyen içerikler"
+                "Yüzdesi belirtilmeyen içerikler"
             } else {
                 "Bildirilmeyen kısım"
             }

@@ -185,6 +185,7 @@
     $('nutrition-jar-note').textContent = '';
     $('nutrition-package-note').textContent = '';
     $('ingredient-package-note').textContent = '';
+    $('ingredient-nutrition-note').textContent = '';
     show($('toggle-original-button'), false);
     show($('original-ingredients'), false);
     show($('jar-component'), false);
@@ -999,7 +1000,7 @@
 
   function renderJar(entries, labels, packageQuantity) {
     $('jar-title').textContent = 'İçerik kavanozu';
-    $('jar-subtitle').textContent = 'Kaynakta beyan edilen yüzdeler; bildirilmeyen miktarlar ayrı gösterilir';
+    $('jar-subtitle').textContent = 'Etikette yüzdesi belirtilen içerikler ve belirtilmeyen kalan pay';
     const canvas = $('jar-canvas');
     const context = canvas.getContext('2d');
     const component = $('jar-component');
@@ -1083,7 +1084,7 @@
         const index = entries.indexOf(entry);
         return labels[index] || entry.name;
       });
-      note = `Açıkça bildirilen yüzdeler korunur. Yüzdesiz içerikler (${groupNames.join(', ')}) hesaplanan kalan payda birlikte gösterilir; kalan pay katkı maddesi olarak tanımlanmaz.`;
+      note = `Açıkça bildirilen yüzdeler korunur. İçindekiler listesinde yüzdesi belirtilmeyen içerikler (${groupNames.join(', ')}) hesaplanan kalan payda birlikte gösterilir; bu pay katkı maddesi anlamına gelmez.`;
     } else if (declaredTotal < 100) {
       note = `Açıkça verilen yüzdeler toplamı %${formatNumber(declaredTotal)}. Kalan yaklaşık %${formatNumber(100 - declaredTotal)} “bildirilmeyen kısım”dır; ana içerik veya katkı maddesi olduğu varsayılmaz.`;
     } else {
@@ -1091,6 +1092,7 @@
     }
     $('jar-note').textContent = note;
     renderIngredientPackageNote(entries, packageQuantity, layers, labels);
+    renderIngredientNutritionNote(currentNutritionJarItems, packageQuantity);
     show(component, true);
     updateProductVisualsVisibility();
   }
@@ -1123,13 +1125,50 @@
           return labels[index] || name;
         });
         const remainderLabel = groupedNames.length
-          ? `Miktarı belirtilmeyen içerikler (${groupedNames.join(', ')})`
+          ? `Yüzdesi belirtilmeyen içerikler (${groupedNames.join(', ')})`
           : 'Bildirilmeyen kısım';
         const remainderAmount = quantity.amount * remainder.sharePercent / 100;
         amounts.push(`${remainderLabel} ≈ ${formatNumber(remainderAmount)} g`);
       }
       note.textContent = `Etiketteki beyan yüzdelerine göre tam ${formatNumber(quantity.amount)} g pakette: ${amounts.join('; ')}. Kalan miktar katkı maddesi varsayılmaz.`;
     }
+    show(note, true);
+  }
+
+  function renderIngredientNutritionNote(items, packageQuantity) {
+    const note = $('ingredient-nutrition-note');
+    const relevantIds = new Set(['salt', 'sugars', 'fat', 'saturatedFat']);
+    const reported = Array.isArray(items) ? items.filter((item) => relevantIds.has(item.id)) : [];
+    if (!reported.length) {
+      note.textContent = '';
+      show(note, false);
+      return;
+    }
+    const quantity = core.parsePackageQuantity(packageQuantity);
+    if (!quantity) {
+      note.textContent = 'Besin tablosundaki tuz, şeker ve yağ değerleri tam paket miktarına çevrilemedi; net miktar okunamadı.';
+      show(note, true);
+      return;
+    }
+    const scaled = core.scaleNutrientsToPackage(reported, packageQuantity);
+    if (!scaled.length) {
+      note.textContent = 'Besin tablosundaki tuz, şeker ve yağ değerleri paket toplamına çevrilemedi; 100 g/100 ml tabanı ile ürün miktarı uyuşmuyor.';
+      show(note, true);
+      return;
+    }
+    const amounts = scaled.map((item) => `${item.label} ${formatNumber(item.packageAmount)} ${item.packageUnit}`);
+    const ids = new Set(scaled.map((item) => item.id));
+    const caveats = ['besin tablosu toplamlarıdır, içerik gramajı değildir ve kalan paya ayrıca eklenmez'];
+    if (ids.has('sugars') && Array.isArray(items) && items.some((item) => item.id === 'carbohydrates' && item.basis === (quantity.unit === 'g' ? '100g' : '100ml'))) {
+      caveats.push('şekerler toplam karbonhidratın içindedir');
+    }
+    if (ids.has('saturatedFat') && reported.some((item) => item.id === 'fat' && item.basis === (quantity.unit === 'g' ? '100g' : '100ml'))) {
+      caveats.push('doymuş yağ toplam yağın içindedir');
+    }
+    if (ids.has('salt')) caveats.push('tuz değeri, eklenmiş tuzun gramajını tek başına kanıtlamaz');
+    const expectedBasis = quantity.unit === 'g' ? '100g' : '100ml';
+    if (reported.some((item) => item.basis !== expectedBasis)) caveats.push('tabanı farklı değerler ölçeklenmedi');
+    note.textContent = `Besin tablosundan, ayrı bilgi · tam ${formatNumber(quantity.amount)} ${quantity.unit} pakette: ${amounts.join('; ')}. ${caveats.join('; ')}.`;
     show(note, true);
   }
 

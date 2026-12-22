@@ -1,7 +1,7 @@
 /* Cache the static application shell only. Product lookups and translations always use the network. */
 'use strict';
 
-const CACHE_NAME = 'gidanaliz-shell-v9';
+const CACHE_NAME = 'gidanaliz-shell-v10';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;

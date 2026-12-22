@@ -38,7 +38,7 @@ test('ingredient composition layers preserve declared percentages and show unrep
   const entries = core.parseIngredients('Water, Sugar 20%, Cocoa 10%, Salt');
   const layers = core.buildIngredientCompositionLayers(entries);
   assert.deepEqual(layers.map((layer) => layer.ingredient.name), [
-    'Miktarı belirtilmeyen içerikler', 'Cocoa', 'Sugar'
+    'Yüzdesi belirtilmeyen içerikler', 'Cocoa', 'Sugar'
   ]);
   assert.deepEqual(layers.map((layer) => layer.sharePercent), [70, 10, 20]);
   assert.equal(layers[0].isRemainder, true);

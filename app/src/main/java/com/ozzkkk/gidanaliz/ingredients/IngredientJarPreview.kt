@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ozzkkk.gidanaliz.R
 import com.ozzkkk.gidanaliz.nutrition.JarMaterialTextures
+import com.ozzkkk.gidanaliz.nutrition.NutritionAnalysis
+import com.ozzkkk.gidanaliz.nutrition.PackageNutritionSummary
 import com.ozzkkk.gidanaliz.nutrition.PackageQuantityParser
 import com.ozzkkk.gidanaliz.nutrition.drawJarMaterialTexture
 import com.ozzkkk.gidanaliz.nutrition.rememberJarMaterialTextures
@@ -56,7 +58,8 @@ fun IngredientJarPreview(
     ingredientsText: String?,
     modifier: Modifier = Modifier,
     isUserEntered: Boolean = false,
-    packageQuantity: String? = null
+    packageQuantity: String? = null,
+    nutritionAnalysis: NutritionAnalysis? = null
 ) {
     val ingredients = remember(ingredientsText) { IngredientTextParser.parse(ingredientsText) }
     if (ingredients.isEmpty()) return
@@ -70,6 +73,9 @@ fun IngredientJarPreview(
     val unmeasuredCount = ingredients.size - measuredCount
     val ingredientPackageSummary = remember(ingredients, packageQuantity, compositionPlan) {
         ingredientPackageSummary(ingredients, packageQuantity, compositionPlan)
+    }
+    val nutrientPackageSummary = remember(nutritionAnalysis, packageQuantity) {
+        nutritionAnalysis?.let { PackageNutritionSummary.buildIngredientRelated(it, packageQuantity) }.orEmpty()
     }
 
     Column(
@@ -88,7 +94,7 @@ fun IngredientJarPreview(
             style = MaterialTheme.typography.titleSmall
         )
         Text(
-            "Kaynakta beyan edilen içerik yüzdeleri ve miktarı belirtilmeyen kısım.",
+            "Etikette yüzdesi belirtilen içerikler ve belirtilmeyen kalan pay.",
             modifier = Modifier.padding(top = 3.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
@@ -204,6 +210,14 @@ fun IngredientJarPreview(
                 style = MaterialTheme.typography.bodySmall
             )
         }
+        if (nutrientPackageSummary.isNotBlank()) {
+            Text(
+                nutrientPackageSummary,
+                modifier = Modifier.padding(top = 6.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     }
 }
 
@@ -235,7 +249,7 @@ private fun explanationText(
             "İçerik yüzdeleri toplamı %${formatPercent(plan.declaredPercentTotal)} ve/veya yüzdesiz içeriklerle çelişiyor. Katmanlar yalnızca görsel karşılaştırma için ölçeklendirildi; gerçek bileşim oranı değildir."
         unmeasuredCount > 0 -> {
             val names = plan.unmeasuredIngredientNames.joinToString(", ")
-            "Açıkça verilen yüzdeler korunur. Yüzdesiz içerikler${if (names.isNotBlank()) " ($names)" else ""}, hesaplanan kalan payda bir arada gösterilir; bu kalan katkı maddeleri anlamına gelmez."
+            "Açıkça verilen yüzdeler korunur. İçindekiler listesinde yüzdesi belirtilmeyen içerikler${if (names.isNotBlank()) " ($names)" else ""}, hesaplanan kalan payda bir arada gösterilir; bu pay katkı maddesi anlamına gelmez."
         }
         plan.declaredPercentTotal < 100.0 ->
             "Açıkça verilen yüzdeler toplamı %${formatPercent(plan.declaredPercentTotal)}. Kalan yaklaşık %${formatPercent(100.0 - plan.declaredPercentTotal)} miktarı bildirilmeyen kısımdır; ana içerik veya katkı maddesi olduğu varsayılmaz."
@@ -266,7 +280,7 @@ private fun ingredientPackageSummary(
         }
         plan.layers.firstOrNull { it.isRemainder }?.let { remainder ->
             val remainderLabel = if (remainder.groupedIngredientNames.isNotEmpty()) {
-                "Miktarı belirtilmeyen içerikler (${remainder.groupedIngredientNames.joinToString(", ")})"
+                "Yüzdesi belirtilmeyen içerikler (${remainder.groupedIngredientNames.joinToString(", ")})"
             } else {
                 "Bildirilmeyen kısım"
             }

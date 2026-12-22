@@ -17,7 +17,7 @@ class IngredientCompositionLayoutTest {
 
         val plan = IngredientCompositionLayout.build(entries)
 
-        assertEquals(listOf("Miktarı belirtilmeyen içerikler", "Cocoa", "Sugar"), plan.layers.map { it.label })
+        assertEquals(listOf("Yüzdesi belirtilmeyen içerikler", "Cocoa", "Sugar"), plan.layers.map { it.label })
         assertEquals(listOf(0.7, 0.1, 0.2), plan.layers.map { it.shareFraction })
         assertEquals(70.0, plan.layers.first().remainderPercent!!, 0.0)
         assertEquals(listOf("Water", "Salt"), plan.layers.first().groupedIngredientNames)
