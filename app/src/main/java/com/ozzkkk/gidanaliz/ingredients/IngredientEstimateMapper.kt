@@ -28,9 +28,9 @@ object IngredientEstimateMapper {
             usedCandidates += candidate.index
             entryIndex to candidate
         }.toMap()
-        val orderMatches = entries.size == candidates.size && directMatches.all { (entryIndex, candidate) ->
-            entryIndex == candidate.index
-        }
+        val orderMatches = entries.size == candidates.size
+            && candidates.all { it.key.isNotBlank() && it.percent != null }
+            && directMatches.all { (entryIndex, candidate) -> entryIndex == candidate.index }
 
         return entries.mapIndexed { index, entry ->
             val candidate = directMatches[index]

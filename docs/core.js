@@ -191,6 +191,7 @@
       }
     });
     const orderMatches = source.length === candidates.length
+      && candidates.every((item) => item.key && item.percent != null)
       && Array.from(directMatches.entries()).every(([entryIndex, candidate]) => entryIndex === candidate.index);
 
     return source.map((entry, index) => {

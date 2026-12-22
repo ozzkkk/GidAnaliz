@@ -94,6 +94,12 @@ test('Open Food Facts estimates leave unmatched ingredients in the unmeasured re
   ]);
   assert.deepEqual(layers.map((layer) => layer.sharePercent), [20, 30, 50]);
   assert.deepEqual(layers[0].groupedIngredientNames, ['Salt']);
+
+  const unmatched = core.attachOpenFoodFactsEstimates(
+    core.parseIngredients('Sugar, Salt'),
+    [{ text: 'Glucose syrup', percent_estimate: 25 }, { text: 'Salt', percent_estimate: 101 }]
+  );
+  assert.deepEqual(unmatched.map((entry) => entry.openFoodFactsPercentEstimate), [null, null]);
 });
 
 test('declared and estimated ingredient shares are normalized for the jar when their total conflicts', () => {
