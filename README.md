@@ -9,7 +9,7 @@ Android için paketli gıda içerik ve besin analizi uygulaması.
 - Room ile cihaz içi ürün önbelleği, tarama geçmişi ve favoriler. Hesap gerekmez; çevrimdışı önbellek kullanımı arayüzde belirtilir.
 - Katalogda eşleşmeyen barkodlar için cihazda manuel ürün girişi; bu kayıtlar kullanıcı girdisi/doğrulanmamış olarak etiketlenir ve ortak kataloğa gönderilmez.
 - Yerel geçmiş ve favoriler yalnızca doğrulanmış gıda ürünlerini içerir.
-- Ürün içerikleri, kaynak listesinin sırasını gösteren şematik kavanoz görünümünde sunulur; katman boyları miktar oranı değildir ve yüzde yalnızca kaynakta açıkça verilmişse gösterilir.
+- Ürün içerikleri, gerçek cam kavanoz görseli ve içerik türüne göre dokularla gösterilir. Kaynakta açık yüzde verilenler küçükten büyüğe sıralanıp kendi aralarında oranlı yükseklikte çizilir; yüzdesi olmayanlara oran uydurulmaz ve temsili olarak belirtilir.
 - Bildirilen besin değerleri, 100 g veya 100 ml başına yetişkin referans alımlarıyla yaklaşık olarak karşılaştırılır (AB 1169/2011, Ek XIII Bölüm B). Eksik/geçersiz değerler bilinmiyor olarak kalır; genel sağlık puanı veya kişisel öneri üretilmez.
 
 ## Teknoloji
