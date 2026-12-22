@@ -27,7 +27,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImagePainter
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.ozzkkk.gidanaliz.ingredients.IngredientJarPreview
@@ -134,10 +133,8 @@ private fun ProductPhotoCard(
                 contentDescription = "$productName ambalaj fotoğrafı",
                 modifier = Modifier.fillMaxSize().padding(8.dp),
                 contentScale = ContentScale.Fit,
-                onState = { state ->
-                    if (state is AsyncImagePainter.State.Error && imageIndex < imageUrls.lastIndex) {
-                        imageIndex += 1
-                    }
+                onError = {
+                    if (imageIndex < imageUrls.lastIndex) imageIndex += 1
                 },
                 loading = {
                     CircularProgressIndicator(
