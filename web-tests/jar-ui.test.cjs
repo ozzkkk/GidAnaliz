@@ -15,4 +15,9 @@ test('jar labels are drawn on their layers without a separate ingredient list', 
   assert.match(app, /function drawIngredientLabel\(/);
   assert.match(app, /drawIngredientLabel\(context, label, percent, top \+ height \/ 2, height\)/);
   assert.match(app, /layer\.hasDeclaredPercent \? percentLabel\(layer\.ingredient\.declaredPercent\) : ''/);
+  assert.match(html, /id="product-visuals"/);
+  assert.match(html, /id="product-image"/);
+  assert.match(app, /'image_front_url'/);
+  assert.match(app, /core\.safeProductImageUrl/);
+  assert.match(app, /renderProductPhoto\(normalized, generation\)/);
 });

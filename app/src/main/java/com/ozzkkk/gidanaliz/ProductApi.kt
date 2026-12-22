@@ -12,6 +12,7 @@ import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
 import java.lang.reflect.Type
+import java.net.URI
 import java.util.concurrent.TimeUnit
 
 data class ProductApiResponse(
@@ -32,8 +33,32 @@ data class ProductData(
     @SerializedName("ingredients_text") val ingredientsText: String? = null,
     val allergens: String? = null,
     @SerializedName("image_front_url") val imageFrontUrl: String? = null,
+    @SerializedName("image_front_small_url") val imageFrontSmallUrl: String? = null,
+    @SerializedName("image_url") val imageUrl: String? = null,
     val nutriments: Map<String, Any?>? = null
 )
+
+object ProductImageUrl {
+    private val allowedHosts = setOf("images.openfoodfacts.org", "static.openfoodfacts.org")
+
+    fun safe(value: String?): String? {
+        val raw = value?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val uri = runCatching { URI(raw) }.getOrNull() ?: return null
+        val host = uri.host ?: return null
+        if (!uri.scheme.equals("https", ignoreCase = true)
+            || allowedHosts.none { it.equals(host, ignoreCase = true) }
+            || uri.rawUserInfo != null
+            || uri.port != -1
+        ) return null
+        return uri.toASCIIString()
+    }
+
+    fun from(product: ProductData): String? = listOf(
+        product.imageFrontUrl,
+        product.imageFrontSmallUrl,
+        product.imageUrl
+    ).firstNotNullOfOrNull { safe(it) }
+}
 
 interface OpenFoodFactsApi {
     @GET("api/v3/product/{barcode}")
@@ -41,7 +66,7 @@ interface OpenFoodFactsApi {
         @Path("barcode") barcode: String,
         @Query("product_type") productType: String = "all",
         @Query("fields") fields: String =
-            "code,product_name,brands,quantity,categories,categories_tags,product_type,ingredients_text,allergens,image_front_url,nutriments"
+            "code,product_name,brands,quantity,categories,categories_tags,product_type,ingredients_text,allergens,image_front_url,image_front_small_url,image_url,nutriments"
     ): ProductApiResponse
 }
 

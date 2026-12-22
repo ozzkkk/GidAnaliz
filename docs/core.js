@@ -100,6 +100,24 @@
     return firstCharacter + label.slice(1);
   }
 
+  const PRODUCT_IMAGE_HOSTS = new Set(['images.openfoodfacts.org', 'static.openfoodfacts.org']);
+
+  function safeProductImageUrl(value) {
+    const raw = String(value == null ? '' : value).trim();
+    if (!raw) return null;
+    try {
+      const url = new URL(raw);
+      if (url.protocol !== 'https:'
+        || !PRODUCT_IMAGE_HOSTS.has(url.hostname.toLowerCase())
+        || url.username
+        || url.password
+        || url.port) return null;
+      return url.href;
+    } catch (_error) {
+      return null;
+    }
+  }
+
   function buildJarLayers(entries) {
     const unmeasured = entries.filter((entry) => entry.declaredPercent == null).slice().reverse();
     const measured = entries
@@ -282,6 +300,7 @@
     parseIngredients,
     formatTranslatedIngredients,
     formatJarLabel,
+    safeProductImageUrl,
     buildJarLayers,
     jarHeightFractions,
     classifyMaterial,

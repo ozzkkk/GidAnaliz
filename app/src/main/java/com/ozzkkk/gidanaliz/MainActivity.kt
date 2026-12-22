@@ -62,7 +62,6 @@ import com.ozzkkk.gidanaliz.data.local.GidAnalizDatabase
 import com.ozzkkk.gidanaliz.data.local.ManualProductInput
 import com.ozzkkk.gidanaliz.data.local.ScanHistoryWithProduct
 import com.ozzkkk.gidanaliz.data.local.toLookupResult
-import com.ozzkkk.gidanaliz.ingredients.IngredientJarPreview
 import com.ozzkkk.gidanaliz.nutrition.NutritionAnalyzer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -637,8 +636,8 @@ private fun ProductResultCard(
             },
             modifier = Modifier.padding(top = 10.dp)
         )
-        IngredientJarPreview(
-            ingredientsText = product.ingredientsText,
+        ProductVisualComparison(
+            product = product,
             isUserEntered = result.status == ProductLookupStatus.MANUAL_FOUND
         )
         product.allergens?.takeIf { it.isNotBlank() }?.let {

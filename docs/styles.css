@@ -97,7 +97,18 @@ input[type="radio"], input[type="checkbox"] { accent-color:var(--green); }
 .translation-note { margin:9px 0 5px; color:var(--muted); font-size:11px; line-height:1.5; }
 .ingredients-text { margin:8px 0 4px; color:#29382e; font-size:14px; line-height:1.72; white-space:pre-wrap; }
 .source-text { margin:9px 0 4px; padding:10px 12px; border-left:3px solid #d6a34f; border-radius:0 10px 10px 0; background:#fff8ed; color:#6f5b39; font-size:12px; }
+.product-visuals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:12px; margin-top:15px; }
+.product-visuals:not(.has-photo), .product-visuals:not(.has-jar) { grid-template-columns:1fr; }
+.product-image-panel { min-width:0; margin:0; padding:15px; border:1px solid #e5ece5; border-radius:16px; background:#f7faf7; }
+.product-image-heading { margin-bottom:8px; }
+.product-image-heading p { margin:4px 0 0; color:var(--muted); font-size:11px; }
+.product-image-stage { position:relative; width:min(100%, 290px); aspect-ratio:346 / 517; margin:6px auto 9px; overflow:hidden; border-radius:13px; background:#fff; }
+.product-image { position:absolute; inset:0; width:100%; height:100%; padding:12px; object-fit:contain; }
+.product-image.is-loading { opacity:0; }
+.product-image-status { position:absolute; inset:0; display:grid; place-items:center; margin:0; padding:14px; color:var(--muted); font-size:11px; line-height:1.5; text-align:center; }
+.product-image-credit { margin:9px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
 .jar-component { margin-top:15px; padding:15px; border:1px solid #e5ece5; border-radius:16px; background:#f7faf7; }
+.product-visuals .jar-component { margin-top:0; }
 .jar-heading { align-items:center; margin-bottom:8px; }
 .jar-heading p { margin:4px 0 0; color:var(--muted); font-size:11px; }
 .jar-stage { position:relative; width:min(100%, 290px); aspect-ratio:346 / 517; margin:6px auto 9px; background:#fff; border-radius:13px; overflow:hidden; }
@@ -136,6 +147,7 @@ input[type="radio"], input[type="checkbox"] { accent-color:var(--green); }
   .lookup-row .button { width:100%; }
   .lookup-actions { align-items:flex-start; flex-direction:column; }
   .result-heading-row, .product-topline { align-items:flex-start; }
+  .product-visuals { grid-template-columns:1fr; }
   .status-pill { font-size:9px; padding:6px 8px; }
   .footer { flex-direction:column; gap:3px; }
 }

@@ -137,14 +137,27 @@
           <p id="ingredients-text" class="ingredients-text"></p>
           <button id="toggle-original-button" class="text-button is-hidden" type="button">Kaynak metni göster</button>
           <p id="original-ingredients" class="ingredients-text source-text is-hidden"></p>
-          <div id="jar-component" class="jar-component is-hidden">
-            <div class="jar-heading"><div><h4>İçerik kavanozu</h4><p>Her içerik adı kendi katmanının üzerinde gösterilir</p></div></div>
-            <div class="jar-stage">
-              <canvas id="jar-canvas" width="346" height="517" role="img" aria-describedby="jar-accessible-description" aria-label="Kavanozdaki içerik katmanları"></canvas>
-              <img id="jar-image" src="./assets/ingredient_jar_overlay.png" alt="" aria-hidden="true">
+          <div id="product-visuals" class="product-visuals is-hidden">
+            <figure id="product-image-panel" class="product-image-panel is-hidden">
+              <div class="product-image-heading">
+                <h4>Ürün fotoğrafı</h4>
+                <p>Open Food Facts · ambalaj görseli</p>
+              </div>
+              <div class="product-image-stage">
+                <img id="product-image" class="product-image is-loading" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                <p id="product-image-status" class="product-image-status" aria-live="polite"></p>
+              </div>
+              <figcaption class="product-image-credit">Open Food Facts’te kayıtlı ürün fotoğrafı</figcaption>
+            </figure>
+            <div id="jar-component" class="jar-component is-hidden">
+              <div class="jar-heading"><div><h4>İçerik kavanozu</h4><p>Her içerik adı kendi katmanının üzerinde gösterilir</p></div></div>
+              <div class="jar-stage">
+                <canvas id="jar-canvas" width="346" height="517" role="img" aria-describedby="jar-accessible-description" aria-label="Kavanozdaki içerik katmanları"></canvas>
+                <img id="jar-image" src="./assets/ingredient_jar_overlay.png" alt="" aria-hidden="true">
+              </div>
+              <p id="jar-accessible-description" class="visually-hidden"></p>
+              <p id="jar-note" class="jar-note"></p>
             </div>
-            <p id="jar-accessible-description" class="visually-hidden"></p>
-            <p id="jar-note" class="jar-note"></p>
           </div>
         </section>
 

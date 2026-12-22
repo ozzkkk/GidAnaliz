@@ -10,7 +10,8 @@
     'code', 'product_type', 'product_name', 'product_name_tr', 'brands', 'quantity',
     'categories', 'categories_tags', 'ingredients_text', 'ingredients_text_tr',
     'ingredients_text_with_allergens', 'allergens', 'allergens_tags', 'allergens_hierarchy',
-    'nutriments', 'lc', 'lang', 'languages_tags'
+    'nutriments', 'lc', 'lang', 'languages_tags',
+    'image_front_url', 'image_front_small_url', 'image_url'
   ].join(',');
   const TRANSLATION_PRIVACY_NOTE = 'Open Food Facts’te Türkçe içerik yoksa yalnızca içindekiler metni makine çevirisi için MyMemory servisine iletilir; barkod ve ürün adı gönderilmez. Çeviriyi ambalajla karşılaştır.';
   const translationMemo = new Map();
@@ -79,10 +80,67 @@
     localStorage.setItem(MANUAL_STORAGE_KEY, JSON.stringify(database));
   }
 
+  function resetProductVisuals() {
+    const image = $('product-image');
+    image.onload = null;
+    image.onerror = null;
+    image.removeAttribute('src');
+    image.alt = '';
+    image.classList.add('is-loading');
+    $('product-image-status').textContent = '';
+    show($('product-image-status'), false);
+    show($('product-image-panel'), false);
+    show($('product-visuals'), false);
+  }
+
+  function updateProductVisualsVisibility() {
+    const visuals = $('product-visuals');
+    const hasPhoto = !$('product-image-panel').classList.contains('is-hidden');
+    const hasJar = !$('jar-component').classList.contains('is-hidden');
+    visuals.classList.toggle('has-photo', hasPhoto);
+    visuals.classList.toggle('has-jar', hasJar);
+    show(visuals, hasPhoto || hasJar);
+  }
+
+  function renderProductPhoto(normalized, generation) {
+    const image = $('product-image');
+    const urls = normalized.imageUrls || [];
+    if (!urls.length) {
+      show($('product-image-panel'), false);
+      updateProductVisualsVisibility();
+      return;
+    }
+
+    let imageIndex = 0;
+    image.alt = `${String(normalized.name || 'Ürün').trim()} ambalaj fotoğrafı`;
+    image.onload = () => {
+      if (generation !== renderSequence) return;
+      image.classList.remove('is-loading');
+      show($('product-image-status'), false);
+    };
+    image.onerror = () => {
+      if (generation !== renderSequence) return;
+      imageIndex += 1;
+      if (imageIndex < urls.length) {
+        image.src = urls[imageIndex];
+        return;
+      }
+      image.classList.add('is-loading');
+      $('product-image-status').textContent = 'Ürün fotoğrafı yüklenemedi.';
+      show($('product-image-status'), true);
+    };
+    $('product-image-status').textContent = 'Ürün fotoğrafı yükleniyor…';
+    show($('product-image-status'), true);
+    show($('product-image-panel'), true);
+    updateProductVisualsVisibility();
+    image.src = urls[imageIndex];
+  }
+
   function clearProductView() {
     renderSequence += 1;
     currentJarEntries = [];
     currentJarLabels = [];
+    resetProductVisuals();
     hideResultCards();
     $('ingredients-text').textContent = '';
     $('original-ingredients').textContent = '';
@@ -243,6 +301,7 @@
         nutrition: product.nutrition || {},
         nutritionBasis: product.nutritionBasis || '100g',
         metadata: {},
+        imageUrls: [],
         isManual: true
       };
     }
@@ -256,6 +315,9 @@
       nutrition: product.nutriments || {},
       nutritionBasis: product.nutrition_data_per || '',
       metadata: product,
+      imageUrls: [product.image_front_url, product.image_front_small_url, product.image_url]
+        .map(core.safeProductImageUrl)
+        .filter((url, index, values) => url && values.indexOf(url) === index),
       isManual: false
     };
   }
@@ -403,6 +465,7 @@
       : 'İçindekiler bilgisi kaynağa eklenmemiş; eksik bilgi tahmin edilmez.';
     show($('product-card'), true);
     show($('jar-component'), sourceEntries.length > 0);
+    renderProductPhoto(normalized, generation);
     if (sourceEntries.length > 0) renderJar(sourceEntries, currentJarLabels);
 
     if (!sourceText) {
@@ -455,6 +518,7 @@
 
   function clearProductFieldsOnly() {
     hideResultCards();
+    resetProductVisuals();
     $('toggle-original-button').textContent = 'Kaynak metni göster';
     $('product-meta').replaceChildren();
     $('nutrition-list').replaceChildren();

@@ -1,0 +1,150 @@
+package com.ozzkkk.gidanaliz
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
+import com.ozzkkk.gidanaliz.ingredients.IngredientJarPreview
+import com.ozzkkk.gidanaliz.ingredients.IngredientTextParser
+
+private const val PRODUCT_IMAGE_ASPECT_RATIO = 346f / 517f
+private val ProductVisualCardShape = RoundedCornerShape(16.dp)
+
+/** Places the source product photo next to the ingredient jar when there is enough screen width. */
+@Composable
+fun ProductVisualComparison(
+    product: ProductData,
+    isUserEntered: Boolean
+) {
+    val imageUrl = remember(product.imageFrontUrl, product.imageFrontSmallUrl, product.imageUrl) {
+        ProductImageUrl.from(product)
+    }
+    val ingredientsText = product.ingredientsText
+    val hasJar = remember(ingredientsText) {
+        IngredientTextParser.parse(ingredientsText).isNotEmpty()
+    }
+    val productName = product.productName?.takeIf { it.isNotBlank() } ?: "Ürün"
+
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        if (maxWidth >= 600.dp && imageUrl != null && hasJar) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                ProductPhotoCard(imageUrl, productName, Modifier.weight(1f))
+                IngredientJarPreview(
+                    ingredientsText = ingredientsText,
+                    modifier = Modifier.weight(1f),
+                    isUserEntered = isUserEntered
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (imageUrl != null) ProductPhotoCard(imageUrl, productName)
+                if (hasJar) {
+                    IngredientJarPreview(
+                        ingredientsText = ingredientsText,
+                        isUserEntered = isUserEntered
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProductPhotoCard(
+    imageUrl: String,
+    productName: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)
+            .background(
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
+                ProductVisualCardShape
+            )
+            .padding(14.dp)
+    ) {
+        Text(
+            "Ürün fotoğrafı",
+            color = Color(0xFF237A4B),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Text(
+            "Open Food Facts kaydındaki ambalaj görseli",
+            modifier = Modifier.padding(top = 3.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp)
+                .background(Color.White, RoundedCornerShape(12.dp))
+                .aspectRatio(PRODUCT_IMAGE_ASPECT_RATIO),
+            contentAlignment = Alignment.Center
+        ) {
+            SubcomposeAsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(imageUrl)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = "$productName ambalaj fotoğrafı",
+                modifier = Modifier.fillMaxSize().padding(8.dp),
+                contentScale = ContentScale.Fit,
+                loading = {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = Color(0xFF237A4B),
+                        strokeWidth = 2.dp
+                    )
+                },
+                error = {
+                    Text(
+                        "Ürün fotoğrafı yüklenemedi.",
+                        modifier = Modifier.padding(16.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            )
+        }
+        Text(
+            "Fotoğraf Open Food Facts kaynağından alınır.",
+            modifier = Modifier.padding(top = 9.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}

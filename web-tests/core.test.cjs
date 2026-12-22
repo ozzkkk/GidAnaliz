@@ -42,6 +42,18 @@ test('jar material names match salt, yeast and rye flour ingredients', () => {
   assert.equal(core.formatJarLabel('_çavdar_unu (29 g*)'), 'Çavdar unu (29 g*)');
 });
 
+test('product photos are limited to HTTPS Open Food Facts image hosts', () => {
+  assert.equal(
+    core.safeProductImageUrl('https://images.openfoodfacts.org/images/products/123/front_en.400.jpg'),
+    'https://images.openfoodfacts.org/images/products/123/front_en.400.jpg'
+  );
+  assert.equal(core.safeProductImageUrl('https://static.openfoodfacts.org/images/products/123/front.jpg'), 'https://static.openfoodfacts.org/images/products/123/front.jpg');
+  assert.equal(core.safeProductImageUrl('http://images.openfoodfacts.org/images/products/123/front.jpg'), null);
+  assert.equal(core.safeProductImageUrl('https://images.openfoodfacts.org.attacker.test/front.jpg'), null);
+  assert.equal(core.safeProductImageUrl('https://user@images.openfoodfacts.org/front.jpg'), null);
+  assert.equal(core.safeProductImageUrl('not a URL'), null);
+});
+
 test('all-unknown jar layers fill the full jar without inventing percentages', () => {
   const layers = core.buildJarLayers(core.parseIngredients('Flour, cocoa, salt'));
   const heights = core.jarHeightFractions(layers);

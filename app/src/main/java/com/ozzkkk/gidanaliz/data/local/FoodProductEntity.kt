@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Relation
 import com.ozzkkk.gidanaliz.ProductCategory
 import com.ozzkkk.gidanaliz.ProductData
+import com.ozzkkk.gidanaliz.ProductImageUrl
 import com.ozzkkk.gidanaliz.ProductLookupResult
 import com.ozzkkk.gidanaliz.ProductLookupStatus
 
@@ -88,7 +89,7 @@ fun ProductData.toFoodProductEntity(
     categoriesTags = categoriesTags,
     ingredientsText = ingredientsText,
     allergens = allergens,
-    imageFrontUrl = imageFrontUrl,
+    imageFrontUrl = ProductImageUrl.from(this),
     nutriments = nutriments,
     source = source,
     cachedAtEpochMs = cachedAtEpochMs
