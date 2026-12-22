@@ -15,6 +15,15 @@ interface ProductDao {
     @Upsert
     suspend fun upsertFoodProduct(product: FoodProductEntity)
 
+    @Query("SELECT * FROM manual_products WHERE barcode = :barcode LIMIT 1")
+    suspend fun getManualProduct(barcode: String): ManualProductEntity?
+
+    @Upsert
+    suspend fun upsertManualProduct(product: ManualProductEntity)
+
+    @Query("DELETE FROM manual_products WHERE barcode = :barcode")
+    suspend fun deleteManualProduct(barcode: String)
+
     @Query("DELETE FROM food_products WHERE barcode = :barcode")
     suspend fun deleteFoodProduct(barcode: String)
 

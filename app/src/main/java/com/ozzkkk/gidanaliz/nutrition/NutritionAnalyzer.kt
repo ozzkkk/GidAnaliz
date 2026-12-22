@@ -13,9 +13,9 @@ enum class NutrientId(val label: String, val unit: String) {
     SALT("Tuz", "g")
 }
 
-enum class NutrientBasis(val label: String) {
-    PER_100G("100 g"),
-    PER_100ML("100 ml")
+enum class NutrientBasis(val label: String, val keySuffix: String) {
+    PER_100G("100 g", "100g"),
+    PER_100ML("100 ml", "100ml")
 }
 
 data class NutrientAssessment(

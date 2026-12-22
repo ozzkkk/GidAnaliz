@@ -4,11 +4,14 @@ import android.util.Log
 import com.ozzkkk.gidanaliz.data.local.FavoriteEntity
 import com.ozzkkk.gidanaliz.data.local.FavoriteWithProduct
 import com.ozzkkk.gidanaliz.data.local.FoodProductEntity
+import com.ozzkkk.gidanaliz.data.local.ManualProductEntity
+import com.ozzkkk.gidanaliz.data.local.ManualProductInput
 import com.ozzkkk.gidanaliz.data.local.ProductDao
 import com.ozzkkk.gidanaliz.data.local.ScanHistoryEntity
 import com.ozzkkk.gidanaliz.data.local.ScanHistoryWithProduct
 import com.ozzkkk.gidanaliz.data.local.toFoodProductEntity
 import com.ozzkkk.gidanaliz.data.local.toLookupResult
+import com.ozzkkk.gidanaliz.data.local.toManualProductEntity
 import kotlinx.coroutines.CancellationException
 import retrofit2.HttpException
 import java.io.IOException
@@ -31,6 +34,9 @@ class ProductRepository(private val productDao: ProductDao) {
             return cachedProduct.toLookupResult()
         }
 
+        // Keep manual records separate from the verified cache. Always give an exact online food match
+        // priority, and use manual data only when the source confirms no match or is unavailable.
+        val manualProduct = getManualProduct(barcode)
         val onlineResult = lookupOnline(barcode)
         if (onlineResult.status == ProductLookupStatus.FOUND &&
             onlineResult.category == ProductCategory.FOOD &&
@@ -53,6 +59,16 @@ class ProductRepository(private val productDao: ProductDao) {
             return cachedProduct.toLookupResult(isStale = true)
         }
 
+        // A confirmed non-food/unknown category must never be overridden by the user's self-attestation.
+        // For not-found or source outages, a stored local entry remains available with its unverified label.
+        if (manualProduct != null && (
+                onlineResult.status == ProductLookupStatus.NOT_FOUND ||
+                    onlineResult.status in CACHE_FALLBACK_STATUSES
+            )
+        ) {
+            return manualProduct.toLookupResult()
+        }
+
         return onlineResult
     }
 
@@ -62,6 +78,25 @@ class ProductRepository(private val productDao: ProductDao) {
     suspend fun getFavorites(): List<FavoriteWithProduct> = productDao.getFavorites()
 
     suspend fun isFavorite(barcode: String): Boolean = productDao.isFavorite(barcode)
+
+    /** Saves a private device-only product after an explicit food attestation. Never publishes it. */
+    suspend fun saveManualProduct(
+        scannedBarcode: String,
+        input: ManualProductInput
+    ): ProductLookupResult {
+        require(scannedBarcode.isNotBlank() && scannedBarcode.all { it.isDigit() }) {
+            "Barkod yalnızca rakamlardan oluşmalıdır."
+        }
+        require(input.barcode == scannedBarcode) {
+            "Ürün barkodu taranan barkodla eşleşmiyor."
+        }
+        require(input.productName.isNotBlank()) { "Ürün adı gereklidir." }
+        require(input.foodAttested) { "Ürünün gıda olduğu onaylanmalıdır." }
+
+        val entity = input.toManualProductEntity(System.currentTimeMillis())
+        productDao.upsertManualProduct(entity)
+        return entity.toLookupResult()
+    }
 
     /** Returns the new favorite state. Only a product already verified and cached as food can be favorited. */
     suspend fun toggleFavorite(barcode: String): Boolean {
@@ -89,7 +124,7 @@ class ProductRepository(private val productDao: ProductDao) {
             failure(
                 barcode = barcode,
                 status = ProductLookupStatus.NOT_FOUND,
-                message = "Bu barkod için doğrulanmış bir ürün kaydı bulunamadı. Lütfen bir gıda ürünü barkodu tarayın."
+                message = "Open Food Facts'te bu barkod için eşleşen kayıt bulunamadı. ${barcode} barkodlu ürünü kataloğumuza henüz eklememiş olabiliriz; bu cihaza manuel olarak ekleyebilirsiniz."
             )
         } else {
             val category = ProductClassifier.classify(response)
@@ -127,7 +162,7 @@ class ProductRepository(private val productDao: ProductDao) {
             404 -> failure(
                 barcode,
                 ProductLookupStatus.NOT_FOUND,
-                "Bu barkod için doğrulanmış bir ürün kaydı bulunamadı. Lütfen bir gıda ürünü barkodu tarayın."
+                "Open Food Facts'te bu barkod için eşleşen kayıt bulunamadı. ${barcode} barkodlu ürünü kataloğumuza henüz eklememiş olabiliriz; bu cihaza manuel olarak ekleyebilirsiniz."
             )
             429, 503 -> failure(
                 barcode,
@@ -167,6 +202,15 @@ class ProductRepository(private val productDao: ProductDao) {
         throw e
     } catch (e: Exception) {
         Log.e(TAG, "Could not read local product cache for barcode $barcode", e)
+        null
+    }
+
+    private suspend fun getManualProduct(barcode: String): ManualProductEntity? = try {
+        productDao.getManualProduct(barcode)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "Could not read manual local product $barcode", e)
         null
     }
 

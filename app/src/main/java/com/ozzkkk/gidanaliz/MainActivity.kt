@@ -59,6 +59,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.ozzkkk.gidanaliz.data.local.FavoriteWithProduct
 import com.ozzkkk.gidanaliz.data.local.FoodProductEntity
 import com.ozzkkk.gidanaliz.data.local.GidAnalizDatabase
+import com.ozzkkk.gidanaliz.data.local.ManualProductInput
 import com.ozzkkk.gidanaliz.data.local.ScanHistoryWithProduct
 import com.ozzkkk.gidanaliz.data.local.toLookupResult
 import com.ozzkkk.gidanaliz.ingredients.IngredientJarPreview
@@ -76,7 +77,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 private val Green = Color(0xFF237A4B)
 private val PaleGreen = Color(0xFFF4FAF5)
 
-private enum class LocalDataPage { HOME, HISTORY, FAVORITES }
+private enum class LocalDataPage { HOME, HISTORY, FAVORITES, MANUAL_ENTRY }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,6 +105,8 @@ private fun GidAnalizApp() {
     var lookupResult by remember { mutableStateOf<ProductLookupResult?>(null) }
     var isSearching by remember { mutableStateOf(false) }
     var isFavorite by remember { mutableStateOf(false) }
+    var isSavingManualProduct by remember { mutableStateOf(false) }
+    var manualProductError by remember { mutableStateOf<String?>(null) }
     var activePage by remember { mutableStateOf(LocalDataPage.HOME) }
     var isLoadingLocalData by remember { mutableStateOf(false) }
     var localDataError by remember { mutableStateOf<String?>(null) }
@@ -142,14 +145,16 @@ private fun GidAnalizApp() {
     }
 
     LaunchedEffect(activePage) {
-        if (activePage == LocalDataPage.HOME) return@LaunchedEffect
+        if (activePage == LocalDataPage.HOME || activePage == LocalDataPage.MANUAL_ENTRY) {
+            return@LaunchedEffect
+        }
         isLoadingLocalData = true
         localDataError = null
         try {
             when (activePage) {
                 LocalDataPage.HISTORY -> recentHistory = repository.getRecentHistory()
                 LocalDataPage.FAVORITES -> favorites = repository.getFavorites()
-                LocalDataPage.HOME -> Unit
+                LocalDataPage.HOME, LocalDataPage.MANUAL_ENTRY -> Unit
             }
         } catch (e: CancellationException) {
             throw e
@@ -227,6 +232,51 @@ private fun GidAnalizApp() {
                         }
                     )
                 }
+                activePage == LocalDataPage.MANUAL_ENTRY -> {
+                    val manualBarcode = lookupResult
+                        ?.takeIf { it.status == ProductLookupStatus.NOT_FOUND }
+                        ?.barcode
+                    if (manualBarcode == null) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(24.dp),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text("Manuel ürün ekleme yalnızca bulunamayan barkodlar için kullanılabilir.")
+                            Button(
+                                onClick = { activePage = LocalDataPage.HOME },
+                                modifier = Modifier.padding(top = 12.dp)
+                            ) { Text("Geri") }
+                        }
+                    } else {
+                        ManualProductEntryScreen(
+                            barcode = manualBarcode,
+                            isSaving = isSavingManualProduct,
+                            errorMessage = manualProductError,
+                            onBack = {
+                                manualProductError = null
+                                activePage = LocalDataPage.HOME
+                            },
+                            onSave = { input ->
+                                manualProductError = null
+                                isSavingManualProduct = true
+                                coroutineScope.launch {
+                                    try {
+                                        lookupResult = repository.saveManualProduct(manualBarcode, input)
+                                        isFavorite = false
+                                        activePage = LocalDataPage.HOME
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        Log.e("GidAnalizUI", "Could not save manual product", e)
+                                        manualProductError = e.message ?: "Ürün bu cihaza kaydedilemedi."
+                                    } finally {
+                                        isSavingManualProduct = false
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
                 else -> {
                     Column(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -285,6 +335,10 @@ private fun GidAnalizApp() {
                             ProductResultCard(
                                 result = result,
                                 isFavorite = isFavorite,
+                                onAddManualProduct = {
+                                    manualProductError = null
+                                    activePage = LocalDataPage.MANUAL_ENTRY
+                                },
                                 onToggleFavorite = {
                                     coroutineScope.launch {
                                         try {
@@ -309,7 +363,7 @@ private fun GidAnalizApp() {
                         }
 
                         Text(
-                            "İlk kurulum • 0.6.0",
+                            "İlk kurulum • 0.6.1",
                             modifier = Modifier.padding(top = 20.dp),
                             style = MaterialTheme.typography.labelMedium
                         )
@@ -435,6 +489,7 @@ private fun formatLocalDate(epochMillis: Long): String =
 private fun ProductResultCard(
     result: ProductLookupResult,
     isFavorite: Boolean,
+    onAddManualProduct: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
     val product = result.product
@@ -442,9 +497,20 @@ private fun ProductResultCard(
         modifier = Modifier.fillMaxWidth().padding(top = 28.dp)
             .background(Color.White, RoundedCornerShape(16.dp)).padding(18.dp)
     ) {
-        Text("Ürün sorgulama sonucu", style = MaterialTheme.typography.titleLarge)
+        Text(
+            if (result.status == ProductLookupStatus.MANUAL_FOUND) "Manuel ürün kaydı" else "Ürün sorgulama sonucu",
+            style = MaterialTheme.typography.titleLarge
+        )
         Text("Barkod: ${result.barcode}", modifier = Modifier.padding(top = 8.dp))
         Text("Kaynak: ${result.source}", style = MaterialTheme.typography.bodySmall)
+        if (result.status == ProductLookupStatus.MANUAL_FOUND) {
+            Text(
+                "Kullanıcı girişi · doğrulanmamış",
+                modifier = Modifier.padding(top = 6.dp),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.titleSmall
+            )
+        }
         result.message?.takeIf { product != null }?.let {
             Text(it, modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall)
         }
@@ -471,12 +537,14 @@ private fun ProductResultCard(
             }
 
             val title = when (result.status) {
-                ProductLookupStatus.NOT_FOUND -> "Ürün bulunamadı"
+                ProductLookupStatus.NOT_FOUND -> "Henüz katalogda olmayabilir"
                 ProductLookupStatus.INVALID_BARCODE -> "Barkod geçersiz"
                 ProductLookupStatus.NETWORK_ERROR -> "Bağlantı kurulamadı"
                 ProductLookupStatus.SERVICE_UNAVAILABLE -> "Veri kaynağı geçici olarak kullanılamıyor"
                 ProductLookupStatus.SOURCE_ERROR -> "Sorgu tamamlanamadı"
-                ProductLookupStatus.FOUND, ProductLookupStatus.UNSUPPORTED_PRODUCT -> "Ürün verisi alınamadı"
+                ProductLookupStatus.FOUND,
+                ProductLookupStatus.MANUAL_FOUND,
+                ProductLookupStatus.UNSUPPORTED_PRODUCT -> "Ürün verisi alınamadı"
             }
             Text(title, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
             Text(
@@ -492,6 +560,14 @@ private fun ProductResultCard(
                 modifier = Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.bodySmall
             )
+            if (result.status == ProductLookupStatus.NOT_FOUND) {
+                OutlinedButton(
+                    onClick = onAddManualProduct,
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                ) {
+                    Text("Ürünü manuel ekle")
+                }
+            }
             return@Column
         }
 
@@ -519,7 +595,9 @@ private fun ProductResultCard(
         }
 
         Text(
-            product.productName?.takeIf { it.isNotBlank() } ?: "Ürün adı veri kaynağında belirtilmemiş",
+            product.productName?.takeIf { it.isNotBlank() } ?: if (
+                result.status == ProductLookupStatus.MANUAL_FOUND
+            ) "Ürün adı girilmemiş" else "Ürün adı veri kaynağında belirtilmemiş",
             style = MaterialTheme.typography.titleMedium
         )
         product.brands?.takeIf { it.isNotBlank() }?.let {
@@ -529,22 +607,40 @@ private fun ProductResultCard(
             Text("Miktar: $it", modifier = Modifier.padding(top = 3.dp))
         }
         Text(
-            "Kategori: ${result.category.displayName}",
+            "Kategori: " + if (result.status == ProductLookupStatus.MANUAL_FOUND) {
+                "Gıda (kullanıcı beyanı)"
+            } else {
+                result.category.displayName
+            },
             modifier = Modifier.padding(top = 12.dp),
             color = Green,
             style = MaterialTheme.typography.titleSmall
         )
 
         Text(
-            "Gıda ürünü olarak sınıflandırıldı. İçerik ve besin değerlendirmesi için mevcut veri alanları aşağıda gösterilir; eksik bilgiler sıfır kabul edilmez.",
+            if (result.status == ProductLookupStatus.MANUAL_FOUND) {
+                "Ürün gıda olarak kullanıcı tarafından beyan edildi. Aşağıdaki bilgiler kullanıcı girişidir; Open Food Facts veya ortak katalog tarafından doğrulanmamıştır. Eksik bilgiler sıfır kabul edilmez."
+            } else {
+                "Gıda ürünü olarak sınıflandırıldı. İçerik ve besin değerlendirmesi için mevcut veri alanları aşağıda gösterilir; eksik bilgiler sıfır kabul edilmez."
+            },
             modifier = Modifier.padding(top = 8.dp),
             style = MaterialTheme.typography.bodySmall
         )
         product.ingredientsText?.takeIf { it.isNotBlank() }?.let {
             Text("İçindekiler", modifier = Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleSmall)
             Text(it, modifier = Modifier.padding(top = 4.dp))
-        } ?: Text("İçindekiler bilgisi bulunmuyor.", modifier = Modifier.padding(top = 10.dp))
-        IngredientJarPreview(product.ingredientsText)
+        } ?: Text(
+            if (result.status == ProductLookupStatus.MANUAL_FOUND) {
+                "Kullanıcı içindekiler bilgisini girmedi."
+            } else {
+                "İçindekiler bilgisi bulunmuyor."
+            },
+            modifier = Modifier.padding(top = 10.dp)
+        )
+        IngredientJarPreview(
+            ingredientsText = product.ingredientsText,
+            isUserEntered = result.status == ProductLookupStatus.MANUAL_FOUND
+        )
         product.allergens?.takeIf { it.isNotBlank() }?.let {
             Text("Alerjen bilgisi: $it", modifier = Modifier.padding(top = 8.dp))
         } ?: Text("Alerjen bilgisi belirtilmemiş; bu, alerjen yok demek değildir.", modifier = Modifier.padding(top = 8.dp))
@@ -569,7 +665,11 @@ private fun ProductResultCard(
             }
             if (assessment.amountPer100 == null) {
                 Text(
-                    "Kaynakta belirtilmemiş veya geçersiz; 0 kabul edilmedi.",
+                    if (result.status == ProductLookupStatus.MANUAL_FOUND) {
+                        "Kullanıcı girişinde belirtilmemiş veya geçersiz; 0 kabul edilmedi."
+                    } else {
+                        "Kaynakta belirtilmemiş veya geçersiz; 0 kabul edilmedi."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -591,15 +691,21 @@ private fun ProductResultCard(
             style = MaterialTheme.typography.bodySmall
         )
         Text(
-            "Not: Ürün verileri topluluk katkılı kaynaktan gelir; eksik veya güncel olmayan alanlar olabilir.",
+            if (result.status == ProductLookupStatus.MANUAL_FOUND) {
+                "Not: Bu kayıt yalnızca bu cihazda saklanır; girilen bilgiler kaynağa göre doğrulanmamıştır."
+            } else {
+                "Not: Ürün verileri topluluk katkılı kaynaktan gelir; eksik veya güncel olmayan alanlar olabilir."
+            },
             modifier = Modifier.padding(top = 14.dp),
             style = MaterialTheme.typography.bodySmall
         )
-        Button(
-            onClick = onToggleFavorite,
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-        ) {
-            Text(if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle")
+        if (result.status == ProductLookupStatus.FOUND) {
+            Button(
+                onClick = onToggleFavorite,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+            ) {
+                Text(if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle")
+            }
         }
     }
 }

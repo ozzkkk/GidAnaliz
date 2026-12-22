@@ -53,7 +53,7 @@ interface OpenFoodFactsApi {
 private class UserAgentInterceptor : okhttp3.Interceptor {
     override fun intercept(chain: okhttp3.Interceptor.Chain): okhttp3.Response {
         val request = chain.request().newBuilder()
-            .header("User-Agent", "GidAnaliz/0.6.0 (Android)")
+            .header("User-Agent", "GidAnaliz/0.6.1 (Android)")
             .build()
         return chain.proceed(request)
     }
@@ -107,6 +107,7 @@ enum class ProductCategory(val displayName: String) {
 
 enum class ProductLookupStatus {
     FOUND,
+    MANUAL_FOUND,
     NOT_FOUND,
     UNSUPPORTED_PRODUCT,
     INVALID_BARCODE,

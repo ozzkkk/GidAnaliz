@@ -46,11 +46,12 @@ private val JarShape = RoundedCornerShape(
     bottomEnd = 28.dp
 )
 
-/** Schematic jar view of the source ingredient order; it does not invent ingredient quantities. */
+/** Schematic jar view of the provided ingredient order; it does not invent ingredient quantities. */
 @Composable
 fun IngredientJarPreview(
     ingredientsText: String?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isUserEntered: Boolean = false
 ) {
     val ingredients = remember(ingredientsText) { IngredientTextParser.parse(ingredientsText) }
     if (ingredients.isEmpty()) return
@@ -74,7 +75,11 @@ fun IngredientJarPreview(
             style = MaterialTheme.typography.titleSmall
         )
         Text(
-            "Kaynakta listelenen içeriklerin şematik görünümü",
+            if (isUserEntered) {
+                "Kullanıcı tarafından girilen içeriklerin şematik görünümü"
+            } else {
+                "Kaynakta listelenen içeriklerin şematik görünümü"
+            },
             modifier = Modifier.padding(top = 3.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
@@ -152,7 +157,11 @@ fun IngredientJarPreview(
         }
 
         Text(
-            "Katman sırası, kaynak listesinin sırasıdır; katman yükseklikleri ve renkler miktar oranı değildir. Yüzdeler yalnızca kaynak metinde açıkça yazıyorsa gösterilir.",
+            if (isUserEntered) {
+                "Katman sırası, kullanıcı girişindeki sıradır; katman yükseklikleri ve renkler miktar oranı değildir. Yüzdeler yalnızca girilen metinde açıkça yazıyorsa gösterilir."
+            } else {
+                "Katman sırası, kaynak listesinin sırasıdır; katman yükseklikleri ve renkler miktar oranı değildir. Yüzdeler yalnızca kaynak metinde açıkça yazıyorsa gösterilir."
+            },
             modifier = Modifier.padding(top = 10.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
