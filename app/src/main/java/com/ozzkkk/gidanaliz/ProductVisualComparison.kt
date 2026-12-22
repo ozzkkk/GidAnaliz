@@ -31,14 +31,13 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.ozzkkk.gidanaliz.ingredients.IngredientJarPreview
 import com.ozzkkk.gidanaliz.ingredients.IngredientTextParser
-import com.ozzkkk.gidanaliz.nutrition.NutritionAnalysis
 import com.ozzkkk.gidanaliz.nutrition.NutritionAnalyzer
 import com.ozzkkk.gidanaliz.nutrition.NutritionJarPreview
 
 private const val PRODUCT_IMAGE_ASPECT_RATIO = 346f / 517f
 private val ProductVisualCardShape = RoundedCornerShape(16.dp)
 
-/** Places the source product photo next to the product jar visualization when there is enough width. */
+/** Renders the nutrition jar, ingredient jar, and source photo in the requested reading order. */
 @Composable
 fun ProductVisualComparison(
     product: ProductData,
@@ -57,65 +56,60 @@ fun ProductVisualComparison(
     val nutrition = remember(product.nutriments) {
         NutritionAnalyzer.analyze(product.nutriments)
     }
-    val hasNutrition = nutrition.reportedNutrientCount > 0
-    val hasIngredientJar = remember(ingredientsText) {
-        IngredientTextParser.parse(ingredientsText).isNotEmpty()
-    }
-    val hasJar = hasNutrition || hasIngredientJar
+    val ingredientEntries = remember(ingredientsText) { IngredientTextParser.parse(ingredientsText) }
+    val hasIngredientJar = ingredientEntries.isNotEmpty()
+    val hasNutritionJar = nutrition.reportedNutrientCount > 0
+    val visualCount = listOf(hasNutritionJar, hasIngredientJar, hasPhoto).count { it }
     val productName = product.productName?.takeIf { it.isNotBlank() } ?: "Ürün"
 
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        if (maxWidth >= 600.dp && hasPhoto && hasJar) {
+        val rowMinimumWidth = if (visualCount >= 3) 960.dp else 600.dp
+        if (visualCount >= 2 && maxWidth >= rowMinimumWidth) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                ProductPhotoCard(imageUrls, productName, Modifier.weight(1f))
-                ProductNutritionJar(
-                    ingredientsText = ingredientsText,
-                    nutrition = nutrition,
-                    modifier = Modifier.weight(1f),
-                    isUserEntered = isUserEntered
-                )
+                if (hasNutritionJar) {
+                    NutritionJarPreview(
+                        analysis = nutrition,
+                        isUserEntered = isUserEntered,
+                        modifier = Modifier.weight(1f),
+                        packageQuantity = product.quantity
+                    )
+                }
+                if (hasIngredientJar) {
+                    IngredientJarPreview(
+                        ingredientsText = ingredientsText,
+                        modifier = Modifier.weight(1f),
+                        isUserEntered = isUserEntered,
+                        packageQuantity = product.quantity
+                    )
+                }
+                if (hasPhoto) ProductPhotoCard(imageUrls, productName, Modifier.weight(1f))
             }
         } else {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (hasPhoto) ProductPhotoCard(imageUrls, productName)
-                if (hasJar) {
-                    ProductNutritionJar(
-                        ingredientsText = ingredientsText,
-                        nutrition = nutrition,
-                        isUserEntered = isUserEntered
+                if (hasNutritionJar) {
+                    NutritionJarPreview(
+                        analysis = nutrition,
+                        isUserEntered = isUserEntered,
+                        packageQuantity = product.quantity
                     )
                 }
+                if (hasIngredientJar) {
+                    IngredientJarPreview(
+                        ingredientsText = ingredientsText,
+                        isUserEntered = isUserEntered,
+                        packageQuantity = product.quantity
+                    )
+                }
+                if (hasPhoto) ProductPhotoCard(imageUrls, productName)
             }
         }
-    }
-}
-
-@Composable
-private fun ProductNutritionJar(
-    ingredientsText: String?,
-    nutrition: NutritionAnalysis,
-    isUserEntered: Boolean,
-    modifier: Modifier = Modifier
-) {
-    if (nutrition.reportedNutrientCount > 0) {
-        NutritionJarPreview(
-            analysis = nutrition,
-            isUserEntered = isUserEntered,
-            modifier = modifier
-        )
-    } else {
-        IngredientJarPreview(
-            ingredientsText = ingredientsText,
-            modifier = modifier,
-            isUserEntered = isUserEntered
-        )
     }
 }
 

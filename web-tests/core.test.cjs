@@ -34,6 +34,47 @@ test('jar layers order measured percentages low-to-high and keep unknown amounts
   assert.equal(heights[2] / heights[3], 0.25);
 });
 
+test('ingredient composition layers preserve declared percentages and show unreported mass separately', () => {
+  const entries = core.parseIngredients('Water, Sugar 20%, Cocoa 10%, Salt');
+  const layers = core.buildIngredientCompositionLayers(entries);
+  assert.deepEqual(layers.map((layer) => layer.ingredient.name), [
+    'Miktarı belirtilmeyen içerikler', 'Cocoa', 'Sugar'
+  ]);
+  assert.deepEqual(layers.map((layer) => layer.sharePercent), [70, 10, 20]);
+  assert.equal(layers[0].isRemainder, true);
+  assert.deepEqual(layers[0].groupedIngredientNames, ['Water', 'Salt']);
+  assert.deepEqual(core.ingredientCompositionHeightFractions(layers), [0.7, 0.1, 0.2]);
+});
+
+test('ingredient composition keeps unknown percentages illustrative and flags inconsistent totals', () => {
+  const unknown = core.buildIngredientCompositionLayers(core.parseIngredients('Water, Sugar, Salt'));
+  assert.deepEqual(unknown.map((layer) => layer.sharePercent), [100 / 3, 100 / 3, 100 / 3]);
+  assert.ok(unknown.every((layer) => layer.isIllustrative));
+  const inconsistent = core.buildIngredientCompositionLayers(core.parseIngredients('Sugar 70%, Cocoa 40%'));
+  assert.equal(inconsistent.reduce((sum, layer) => sum + layer.sharePercent, 0), 100);
+  assert.ok(inconsistent.every((layer) => layer.normalizedForDisplay));
+});
+
+test('package quantity parser scales matching nutrition basis and rejects mass-volume conversion', () => {
+  assert.deepEqual(core.parsePackageQuantity('2 x 150 g'), { amount: 300, unit: 'g' });
+  assert.deepEqual(core.parsePackageQuantity('0,5 kg'), { amount: 500, unit: 'g' });
+  assert.deepEqual(core.parsePackageQuantity('0.250 kg'), { amount: 250, unit: 'g' });
+  assert.deepEqual(core.parsePackageQuantity('1.000 g'), { amount: 1000, unit: 'g' });
+  assert.deepEqual(core.parsePackageQuantity('330 ml'), { amount: 330, unit: 'ml' });
+  const totals = core.scaleNutrientsToPackage([
+    { id: 'sugars', amount: 12, unit: 'g', basis: '100g' },
+    { id: 'salt', amount: 0.8, unit: 'g', basis: '100g' },
+    { id: 'energy', amount: 45, unit: 'kcal', basis: '100ml' }
+  ], '200g');
+  assert.deepEqual(totals.map((item) => item.packageAmount), [24, 1.6]);
+  assert.deepEqual(core.scaleNutrientsToPackage([{ amount: 12, basis: '100g' }], '330ml'), []);
+  const volumeTotals = core.scaleNutrientsToPackage([
+    { id: 'sugars', amount: 10, unit: 'g', basis: '100ml' },
+    { id: 'energy', amount: 45, unit: 'kcal', basis: '100g' }
+  ], '2 x 250 ml');
+  assert.deepEqual(volumeTotals.map((item) => item.packageAmount), [50]);
+});
+
 test('jar material names match salt, yeast and rye flour ingredients', () => {
   assert.equal(core.classifyMaterial('tuz'), 'salt');
   assert.equal(core.classifyMaterial('maya'), 'yeast');

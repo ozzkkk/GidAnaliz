@@ -75,7 +75,7 @@ object IngredientJarLayout {
         }
     }
 
-    private fun classify(name: String): IngredientMaterial {
+    internal fun classify(name: String): IngredientMaterial {
         val normalized = Normalizer.normalize(name.lowercase(Locale.ROOT), Normalizer.Form.NFD)
             .replace(Regex("\\p{M}+"), "")
         val words = normalized.split(Regex("[^a-z0-9]+"))

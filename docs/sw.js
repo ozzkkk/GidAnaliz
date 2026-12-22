@@ -1,7 +1,7 @@
 /* Cache the static application shell only. Product lookups and translations always use the network. */
 'use strict';
 
-const CACHE_NAME = 'gidanaliz-shell-v5';
+const CACHE_NAME = 'gidanaliz-shell-v9';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
@@ -15,6 +15,11 @@ const SHELL_FILES = [
   'pwa.js',
   'manifest.webmanifest',
   'assets/ingredient_jar_overlay.png',
+  'assets/nutrition-crystal-texture.jpg',
+  'assets/nutrition-grain-texture.jpg',
+  'assets/nutrition-liquid-texture.jpg',
+  'assets/nutrition-sparkling-texture.jpg',
+  'assets/nutrition-cola-texture.jpg',
   'assets/gidanaliz-icon.svg',
   'assets/pwa-icon-192.png',
   'assets/pwa-icon-512.png',
@@ -32,10 +37,22 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys
-        .filter((key) => key.startsWith('gidanaliz-shell-') && key !== CACHE_NAME)
-        .map((key) => caches.delete(key))))
-      .then(() => self.clients.claim())
+      .then((keys) => {
+        const hasPreviousShell = keys.some((key) => key.startsWith('gidanaliz-shell-') && key !== CACHE_NAME);
+        return Promise.all(keys
+          .filter((key) => key.startsWith('gidanaliz-shell-') && key !== CACHE_NAME)
+          .map((key) => caches.delete(key)))
+          .then(() => hasPreviousShell);
+      })
+      .then((hasPreviousShell) => self.clients.claim().then(() => hasPreviousShell))
+      .then((hasPreviousShell) => {
+        if (!hasPreviousShell) return undefined;
+        return self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+          .then((clients) => Promise.all(clients.map((client) => {
+            if (typeof client.navigate !== 'function') return undefined;
+            return client.navigate(client.url).catch(() => undefined);
+          })));
+      })
   );
 });
 

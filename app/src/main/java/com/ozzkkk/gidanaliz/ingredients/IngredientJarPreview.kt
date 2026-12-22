@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -36,11 +35,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ozzkkk.gidanaliz.R
+import com.ozzkkk.gidanaliz.nutrition.JarMaterialTextures
+import com.ozzkkk.gidanaliz.nutrition.PackageQuantityParser
+import com.ozzkkk.gidanaliz.nutrition.drawJarMaterialTexture
+import com.ozzkkk.gidanaliz.nutrition.rememberJarMaterialTextures
 import java.text.DecimalFormat
 import java.text.Normalizer
 import java.text.DecimalFormatSymbols
 import java.util.Locale
-import kotlin.random.Random
 
 private const val JAR_IMAGE_ASPECT_RATIO = 346f / 517f
 private val JarCardShape = RoundedCornerShape(16.dp)
@@ -53,16 +55,22 @@ private val JarCardShape = RoundedCornerShape(16.dp)
 fun IngredientJarPreview(
     ingredientsText: String?,
     modifier: Modifier = Modifier,
-    isUserEntered: Boolean = false
+    isUserEntered: Boolean = false,
+    packageQuantity: String? = null
 ) {
     val ingredients = remember(ingredientsText) { IngredientTextParser.parse(ingredientsText) }
     if (ingredients.isEmpty()) return
 
-    val layers = remember(ingredients) { IngredientJarLayout.build(ingredients) }
-    val heightFractions = remember(layers) { IngredientJarLayout.heightFractions(layers) }
+    val compositionPlan = remember(ingredients) { IngredientCompositionLayout.build(ingredients) }
+    val layers = compositionPlan.layers
+    val heightFractions = remember(compositionPlan) { layers.map { it.shareFraction } }
+    val textures = rememberJarMaterialTextures()
     val jarPainter = painterResource(R.drawable.ingredient_jar_overlay)
-    val measuredCount = layers.count { it.hasDeclaredPercent }
-    val unmeasuredCount = layers.size - measuredCount
+    val measuredCount = ingredients.count { it.declaredPercent != null }
+    val unmeasuredCount = ingredients.size - measuredCount
+    val ingredientPackageSummary = remember(ingredients, packageQuantity, compositionPlan) {
+        ingredientPackageSummary(ingredients, packageQuantity, compositionPlan)
+    }
 
     Column(
         modifier = modifier
@@ -80,7 +88,7 @@ fun IngredientJarPreview(
             style = MaterialTheme.typography.titleSmall
         )
         Text(
-            "İçerik adları kendi katmanlarında; yüzdeler yalnızca kaynakta yazıldığında gösterilir.",
+            "Kaynakta beyan edilen içerik yüzdeleri ve miktarı belirtilmeyen kısım.",
             modifier = Modifier.padding(top = 3.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
@@ -100,7 +108,7 @@ fun IngredientJarPreview(
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawJarContents(layers, heightFractions)
+                    drawJarContents(layers, heightFractions, textures)
                 }
 
                 val layerCenters = remember(heightFractions) {
@@ -121,13 +129,18 @@ fun IngredientJarPreview(
                     } else {
                         (layerHeightDp * 0.24f).coerceIn(8.5f, 13f).sp
                     }
-                    val label = formatIngredientLabel(layer.ingredient.name)
-                    val declaredPercent = layer.ingredient.declaredPercent
-                    val inlinePercent = if (compact && declaredPercent != null) {
-                        " · %${formatPercent(declaredPercent)}"
+                    val rawLabel = if (layer.isRemainder && layer.groupedIngredientNames.isNotEmpty()) {
+                        "${layer.label}: ${layer.groupedIngredientNames.joinToString(", ")}"
                     } else {
-                        ""
+                        layer.label
                     }
+                    val label = formatIngredientLabel(rawLabel)
+                    val percentText = when {
+                        layer.isRemainder -> "Kalan ≈ %${formatPercent(layer.remainderPercent ?: fraction * 100.0)}"
+                        layer.declaredPercent != null -> "%${formatPercent(layer.declaredPercent)}"
+                        else -> null
+                    }
+                    val inlinePercent = if (compact && percentText != null) " · $percentText" else ""
 
                     Column(
                         modifier = Modifier
@@ -149,9 +162,9 @@ fun IngredientJarPreview(
                             maxLines = if (!compact && layerHeightDp > 50f) 2 else 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (!compact) declaredPercent?.let { percent ->
+                        if (!compact) percentText?.let { percent ->
                             Text(
-                                text = "%${formatPercent(percent)}",
+                                text = percent,
                                 color = Color(0xFF48674F),
                                 fontSize = (labelFontSize.value * 0.78f).coerceAtLeast(7.5f).sp,
                                 fontWeight = FontWeight.Medium,
@@ -175,14 +188,22 @@ fun IngredientJarPreview(
         Text(
             explanationText(
                 isUserEntered = isUserEntered,
+                plan = compositionPlan,
                 measuredCount = measuredCount,
-                unmeasuredCount = unmeasuredCount,
-                layers = layers
+                unmeasuredCount = unmeasuredCount
             ),
             modifier = Modifier.padding(top = 10.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
+        ingredientPackageSummary?.let { summary ->
+            Text(
+                summary,
+                modifier = Modifier.padding(top = 6.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     }
 }
 
@@ -202,30 +223,64 @@ private fun formatIngredientLabel(value: String): String {
 
 private fun explanationText(
     isUserEntered: Boolean,
+    plan: IngredientCompositionPlan,
     measuredCount: Int,
-    unmeasuredCount: Int,
-    layers: List<IngredientJarLayer>
+    unmeasuredCount: Int
 ): String {
-    val origin = if (isUserEntered) "girilen metinde" else "kaynak metinde"
-    val missingPercentPrefix = if (isUserEntered) "Girilen metinde" else "Kaynak metinde"
-    val declaredPercentTotal = layers.sumOf { it.ingredient.declaredPercent ?: 0.0 }
+    val origin = if (isUserEntered) "Girilen" else "Kaynakta"
     return when {
         measuredCount == 0 ->
-            "$missingPercentPrefix açık yüzde bilgisi yok. Katmanlar içerik türüne göre resmedilir; yükseklikleri temsili olup miktar tahmini değildir."
-        declaredPercentTotal == 0.0 && unmeasuredCount > 0 ->
-            "Yüzdesi bilinmeyen içerikler ile kaynakta yüzde değeri sıfır olan içerikler kendi gruplarında eşit, temsili yüksekliktedir; gerçek miktar veya oran tahmini değildir."
-        declaredPercentTotal == 0.0 ->
-            "Kaynakta verilen yüzdelerin toplamı sıfır. Katmanlar yalnızca ayırt etmek için eşit gösterilir; yükseklikler miktar ölçeği değildir."
-        unmeasuredCount > 0 ->
-            "Yüzdesi bildirilen içerikler küçükten büyüğe sıralanıp kendi aralarında oranlı çizilir. Yüzdesi belirtilmeyen $unmeasuredCount içerik altta eşit, temsili yüksekliktedir; gerçek miktarları tahmin edilmez."
+            "$origin içindekiler bilgisinde açık yüzde yok. Katmanlar eşit ve temsili gösterilir; gerçek oran veya miktar tahmini değildir."
+        plan.percentagesInconsistent ->
+            "İçerik yüzdeleri toplamı %${formatPercent(plan.declaredPercentTotal)} ve/veya yüzdesiz içeriklerle çelişiyor. Katmanlar yalnızca görsel karşılaştırma için ölçeklendirildi; gerçek bileşim oranı değildir."
+        unmeasuredCount > 0 -> {
+            val names = plan.unmeasuredIngredientNames.joinToString(", ")
+            "Açıkça verilen yüzdeler korunur. Yüzdesiz içerikler${if (names.isNotBlank()) " ($names)" else ""}, hesaplanan kalan payda bir arada gösterilir; bu kalan katkı maddeleri anlamına gelmez."
+        }
+        plan.declaredPercentTotal < 100.0 ->
+            "Açıkça verilen yüzdeler toplamı %${formatPercent(plan.declaredPercentTotal)}. Kalan yaklaşık %${formatPercent(100.0 - plan.declaredPercentTotal)} miktarı bildirilmeyen kısımdır; ana içerik veya katkı maddesi olduğu varsayılmaz."
         else ->
-            "Yüzdeler ${origin} açıkça bildirilen değerlere göre küçükten büyüğe sıralanır ve katman yükseklikleri bu oranlarla ölçeklenir. Doku ve renkler miktar ölçüsü değildir."
+            "Kaynakta açıkça verilen içerik yüzdeleri gösterilir. Yüzdesi olmayan veya kaynakta bulunmayan miktarlar uydurulmaz."
     }
 }
 
+private fun ingredientPackageSummary(
+    ingredients: List<IngredientEntry>,
+    packageQuantity: String?,
+    plan: IngredientCompositionPlan
+): String? {
+    val measured = ingredients.filter { it.declaredPercent != null }
+    if (measured.isEmpty()) return null
+    val quantity = PackageQuantityParser.parse(packageQuantity)
+        ?: return "İçerik yüzdeleri tam paket miktarına çevrilmedi; net gramaj açık biçimde okunamadı."
+    if (quantity.unit != "g") {
+        return "İçerik yüzdeleri paketteki kütleye çevrilmedi; net miktar hacim olarak verilmiş ve yoğunluk bilgisi yok."
+    }
+    if (plan.percentagesInconsistent) {
+        return "Tam paket içerik gramları hesaplanmadı; kaynak yüzdeleri birbiriyle tutarlı değil."
+    }
+    val amounts = buildList {
+        measured.forEach { ingredient ->
+            val amount = quantity.amount * (ingredient.declaredPercent ?: 0.0) / 100.0
+            add("${formatIngredientLabel(ingredient.name)} ≈ ${formatAmount(amount)} g")
+        }
+        plan.layers.firstOrNull { it.isRemainder }?.let { remainder ->
+            val remainderLabel = if (remainder.groupedIngredientNames.isNotEmpty()) {
+                "Miktarı belirtilmeyen içerikler (${remainder.groupedIngredientNames.joinToString(", ")})"
+            } else {
+                "Bildirilmeyen kısım"
+            }
+            val amount = quantity.amount * remainder.shareFraction
+            add("$remainderLabel ≈ ${formatAmount(amount)} g")
+        }
+    }
+    return "Etiketteki beyan yüzdelerine göre tam ${formatAmount(quantity.amount)} g pakette: ${amounts.joinToString("; ")}. Kalan miktar katkı maddesi varsayılmaz."
+}
+
 private fun DrawScope.drawJarContents(
-    layers: List<IngredientJarLayer>,
-    heightFractions: List<Double>
+    layers: List<IngredientCompositionLayer>,
+    heightFractions: List<Double>,
+    textures: JarMaterialTextures
 ) {
     val width = size.width
     val height = size.height
@@ -259,13 +314,15 @@ private fun DrawScope.drawJarContents(
             val layerHeight = fillHeight * heightFractions.getOrElse(index) { 0.0 }.toFloat()
             val layerTop = currentBottom - layerHeight
             if (layerHeight > 0.5f) {
-                drawIngredientLayer(layer, layerTop, currentBottom)
-                drawLine(
-                    color = Color.White.copy(alpha = 0.5f),
-                    start = Offset(width * 0.14f, layerTop),
-                    end = Offset(width * 0.86f, layerTop),
-                    strokeWidth = 1.2f
-                )
+                drawIngredientLayer(layer, layerTop, currentBottom, textures)
+                if (layer.material !in LIQUID_MATERIALS && layer.material != IngredientMaterial.COCOA) {
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.5f),
+                        start = Offset(width * 0.14f, layerTop),
+                        end = Offset(width * 0.86f, layerTop),
+                        strokeWidth = 1.2f
+                    )
+                }
                 drawLine(
                     color = Color(0xFF5C4930).copy(alpha = 0.08f),
                     start = Offset(width * 0.14f, currentBottom),
@@ -279,13 +336,14 @@ private fun DrawScope.drawJarContents(
 }
 
 private fun DrawScope.drawIngredientLayer(
-    layer: IngredientJarLayer,
+    layer: IngredientCompositionLayer,
     top: Float,
-    bottom: Float
+    bottom: Float,
+    textures: JarMaterialTextures
 ) {
     val layerHeight = (bottom - top).coerceAtLeast(1f)
     val width = size.width
-    val palette = materialPalette(layer.material, layer.ingredient.name)
+    val palette = materialPalette(layer.material, layer.label)
     val fillBrush = if (layer.material in LIQUID_MATERIALS) {
         Brush.verticalGradient(palette, startY = top, endY = bottom)
     } else {
@@ -297,86 +355,21 @@ private fun DrawScope.drawIngredientLayer(
         size = Size(width, layerHeight)
     )
 
-    if (layer.material in LIQUID_MATERIALS) {
-        val meniscus = Path().apply {
-            moveTo(0f, top + layerHeight * 0.05f)
-            quadraticTo(width * 0.5f, top + layerHeight * 0.17f, width, top + layerHeight * 0.05f)
-            lineTo(width, top + layerHeight * 0.16f)
-            quadraticTo(width * 0.5f, top + layerHeight * 0.28f, 0f, top + layerHeight * 0.16f)
-            close()
-        }
-        drawPath(meniscus, Color.White.copy(alpha = 0.25f))
-        drawOval(
-            color = Color.White.copy(alpha = 0.22f),
-            topLeft = Offset(width * 0.24f, top + layerHeight * 0.42f),
-            size = Size(width * 0.52f, (layerHeight * 0.12f).coerceAtLeast(1f))
-        )
-        return
+    val isLiquid = layer.material in LIQUID_MATERIALS
+    val texture = when {
+        layer.material == IngredientMaterial.WATER -> textures.sparkling
+        layer.material == IngredientMaterial.COCOA -> textures.cola
+        isLiquid -> textures.liquid
+        layer.material == IngredientMaterial.SALT || layer.material == IngredientMaterial.SUGAR -> textures.crystals
+        else -> textures.grain
     }
-
-    val random = Random(layer.ingredient.name.hashCode())
-    val particleCount = (width * layerHeight / 30f).toInt().coerceIn(8, 300)
-    repeat(particleCount) {
-        val x = random.nextFloat() * width
-        val y = top + random.nextFloat() * layerHeight
-        val paletteColor = palette[random.nextInt(palette.size)]
-        val particleColor = if (layer.material == IngredientMaterial.SALT) {
-            if (random.nextBoolean()) Color.White.copy(alpha = 0.96f)
-            else Color(0xFFD9DEDA).copy(alpha = 0.94f)
-        } else if (random.nextBoolean()) {
-            Color.White.copy(alpha = 0.18f)
-        } else {
-            paletteColor.copy(alpha = 0.42f)
-        }
-        val radius = when (layer.material) {
-            IngredientMaterial.SALT -> 0.9f + random.nextFloat() * 1.7f
-            IngredientMaterial.SUGAR, IngredientMaterial.YEAST -> 1.1f + random.nextFloat() * 2.0f
-            IngredientMaterial.GRAIN, IngredientMaterial.HERB -> 1.3f + random.nextFloat() * 2.0f
-            else -> 0.7f + random.nextFloat() * 1.7f
-        }
-
-        when (layer.material) {
-            IngredientMaterial.GRAIN, IngredientMaterial.HERB -> {
-                val grainWidth = radius * (2.5f + random.nextFloat() * 2f)
-                val grainHeight = radius * 0.9f
-                rotate(
-                    degrees = random.nextFloat() * 180f,
-                    pivot = Offset(x, y)
-                ) {
-                    drawOval(
-                        color = particleColor,
-                        topLeft = Offset(x - grainWidth / 2f, y - grainHeight / 2f),
-                        size = Size(grainWidth, grainHeight)
-                    )
-                }
-            }
-            IngredientMaterial.SALT -> {
-                val crystal = Path().apply {
-                    moveTo(x, y - radius)
-                    lineTo(x + radius * 0.78f, y - radius * 0.12f)
-                    lineTo(x + radius * 0.48f, y + radius)
-                    lineTo(x - radius * 0.76f, y + radius * 0.18f)
-                    close()
-                }
-                drawPath(crystal, particleColor)
-                drawLine(
-                    color = Color.White.copy(alpha = 0.9f),
-                    start = Offset(x - radius * 0.24f, y - radius * 0.36f),
-                    end = Offset(x + radius * 0.22f, y - radius * 0.06f),
-                    strokeWidth = 0.5f
-                )
-            }
-            IngredientMaterial.SUGAR, IngredientMaterial.YEAST -> {
-                drawRoundRect(
-                    color = particleColor,
-                    topLeft = Offset(x - radius, y - radius),
-                    size = Size(radius * 2f, radius * 1.6f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius * 0.25f)
-                )
-            }
-            else -> drawCircle(color = particleColor, radius = radius, center = Offset(x, y))
-        }
-    }
+    drawJarMaterialTexture(
+        texture = texture,
+        top = top,
+        bottom = bottom,
+        tint = palette[1],
+        isLiquid = isLiquid || layer.material == IngredientMaterial.COCOA
+    )
 }
 
 private val LIQUID_MATERIALS = setOf(
@@ -405,7 +398,7 @@ private fun materialPalette(material: IngredientMaterial, name: String): List<Co
         IngredientMaterial.GRAIN -> listOf(Color(0xFFCCA36A), Color(0xFFE5CA91), Color(0xFFAA7D46))
         IngredientMaterial.COCOA -> listOf(Color(0xFF84563A), Color(0xFF5E3B29), Color(0xFF9A6D4B))
         IngredientMaterial.DAIRY -> listOf(Color(0xFFF8F2E2), Color(0xFFE7DDC6), Color(0xFFFFFCF2))
-        IngredientMaterial.WATER -> listOf(Color(0xFFCDE7E8), Color(0xFF9ECBD0), Color(0xFFDDF0EF))
+        IngredientMaterial.WATER -> listOf(Color(0xFFE1F1F4), Color(0xFFC6E0E8), Color(0xFFF4FBFC))
         IngredientMaterial.HONEY -> listOf(Color(0xFFF3C357), Color(0xFFD99225), Color(0xFFFFDD78))
         IngredientMaterial.HERB -> listOf(Color(0xFF829451), Color(0xFF61743E), Color(0xFFA3AD68))
         IngredientMaterial.GENERIC -> {
@@ -414,6 +407,11 @@ private fun materialPalette(material: IngredientMaterial, name: String): List<Co
             listOf(base.copy(alpha = 0.9f), base.copy(alpha = 0.72f), base.copy(alpha = 0.98f))
         }
     }
+}
+
+private fun formatAmount(value: Double): String {
+    val symbols = DecimalFormatSymbols.getInstance(Locale("tr", "TR"))
+    return DecimalFormat("0.##", symbols).format(value)
 }
 
 private fun formatPercent(value: Double): String {

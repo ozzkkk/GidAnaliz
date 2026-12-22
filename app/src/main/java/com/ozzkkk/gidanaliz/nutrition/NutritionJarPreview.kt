@@ -39,7 +39,6 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 import kotlin.math.roundToInt
-import kotlin.random.Random
 
 private const val NUTRITION_JAR_ASPECT_RATIO = 346f / 517f
 private val NutritionJarCardShape = RoundedCornerShape(16.dp)
@@ -49,14 +48,19 @@ private val NutritionJarCardShape = RoundedCornerShape(16.dp)
 fun NutritionJarPreview(
     analysis: NutritionAnalysis,
     isUserEntered: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    packageQuantity: String? = null
 ) {
     val layers = remember(analysis.nutrients) { NutritionJarLayout.build(analysis.nutrients) }
     if (layers.isEmpty()) return
 
     val heightFractions = remember(layers) { NutritionJarLayout.heightFractions(layers) }
+    val textures = rememberJarMaterialTextures()
     val jarPainter = painterResource(R.drawable.ingredient_jar_overlay)
     val sourceDescription = if (isUserEntered) "girilen" else "kaynakta bildirilen"
+    val packageSummary = remember(analysis, packageQuantity) {
+        PackageNutritionSummary.build(analysis, packageQuantity)
+    }
 
     Column(
         modifier = modifier
@@ -94,7 +98,7 @@ fun NutritionJarPreview(
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    drawNutritionJarContents(layers, heightFractions)
+                    drawNutritionJarContents(layers, heightFractions, textures)
                 }
 
                 val layerCenters = remember(heightFractions) {
@@ -165,17 +169,26 @@ fun NutritionJarPreview(
         }
 
         Text(
-            "$sourceDescription besin değerleri gösterilir. Farklı birimler yetişkin referans alım yüzdesine göre karşılaştırılır; yükseklikler etiketlerin okunması için temsili ve alt sınırlandırılmıştır, gerçek ürün bileşimi değildir. Bildirilmeyen değerler kavanoza eklenmez.",
+            "$sourceDescription besin değerleri gösterilir. Farklı birimler yetişkin referans alım yüzdesine göre karşılaştırılır; katman yükseklikleri etiketlerin okunması için temsili ve alt sınırlandırılmıştır, renkler ve dokular da temsildir. Gerçek ürün bileşimini göstermez; bildirilmeyen değerler kavanoza eklenmez.",
             modifier = Modifier.padding(top = 10.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
+        packageSummary?.let { summary ->
+            Text(
+                summary,
+                modifier = Modifier.padding(top = 6.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     }
 }
 
 private fun DrawScope.drawNutritionJarContents(
     layers: List<NutritionJarLayer>,
-    heightFractions: List<Double>
+    heightFractions: List<Double>,
+    textures: JarMaterialTextures
 ) {
     val width = size.width
     val height = size.height
@@ -214,36 +227,49 @@ private fun DrawScope.drawNutritionJarContents(
                 topLeft = Offset(0f, currentTop),
                 size = Size(width, layerHeight.coerceAtLeast(1f))
             )
-
-            val random = Random(layer.assessment.id.ordinal * 997 + index)
-            val particleCount = (width * layerHeight / 180f).toInt().coerceIn(8, 140)
-            repeat(particleCount) {
-                val x = random.nextFloat() * width
-                val y = currentTop + random.nextFloat() * layerHeight
-                drawCircle(
-                    color = palette.last().copy(alpha = 0.42f),
-                    radius = 0.7f + random.nextFloat() * 1.4f,
-                    center = Offset(x, y)
+            val texture = when (layer.assessment.id) {
+                NutrientId.ENERGY -> textures.sparkling
+                NutrientId.FAT -> textures.liquid
+                NutrientId.SATURATED_FAT, NutrientId.CARBOHYDRATES -> textures.cola
+                NutrientId.SUGARS, NutrientId.SALT -> textures.crystals
+                NutrientId.PROTEIN -> textures.grain
+            }
+            val liquidAppearance = when (layer.assessment.id) {
+                NutrientId.ENERGY,
+                NutrientId.FAT,
+                NutrientId.SATURATED_FAT,
+                NutrientId.CARBOHYDRATES -> true
+                NutrientId.SUGARS,
+                NutrientId.PROTEIN,
+                NutrientId.SALT -> false
+            }
+            drawJarMaterialTexture(
+                texture = texture,
+                top = currentTop,
+                bottom = layerBottom,
+                tint = palette[1],
+                isLiquid = liquidAppearance
+            )
+            if (!liquidAppearance) {
+                drawLine(
+                    color = Color.White.copy(alpha = 0.62f),
+                    start = Offset(width * 0.14f, currentTop),
+                    end = Offset(width * 0.86f, currentTop),
+                    strokeWidth = 1.2f
                 )
             }
-            drawLine(
-                color = Color.White.copy(alpha = 0.62f),
-                start = Offset(width * 0.14f, currentTop),
-                end = Offset(width * 0.86f, currentTop),
-                strokeWidth = 1.2f
-            )
             currentTop = layerBottom
         }
     }
 }
 
 private fun nutritionPalette(id: NutrientId): List<Color> = when (id) {
-    NutrientId.ENERGY -> listOf(Color(0xFFF4D69A), Color(0xFFE8B35B), Color(0xFFFFE7B1))
+    NutrientId.ENERGY -> listOf(Color(0xFFD8E7ED), Color(0xFFB7D0DB), Color(0xFFEAF2F3))
     NutrientId.FAT -> listOf(Color(0xFFF2D77B), Color(0xFFD8A637), Color(0xFFFFEB9C))
-    NutrientId.SATURATED_FAT -> listOf(Color(0xFFE6A9A4), Color(0xFFBF7775), Color(0xFFF4C9BF))
-    NutrientId.CARBOHYDRATES -> listOf(Color(0xFFC4D9A5), Color(0xFF8CA36E), Color(0xFFE1EDC6))
-    NutrientId.SUGARS -> listOf(Color(0xFFF0D199), Color(0xFFCE9F52), Color(0xFFFFE6B5))
-    NutrientId.PROTEIN -> listOf(Color(0xFFB7D2E3), Color(0xFF82A9C0), Color(0xFFDCECF4))
+    NutrientId.SATURATED_FAT -> listOf(Color(0xFF9A5737), Color(0xFF66321E), Color(0xFFB9784E))
+    NutrientId.CARBOHYDRATES -> listOf(Color(0xFF8A4A28), Color(0xFF502818), Color(0xFFA9673B))
+    NutrientId.SUGARS -> listOf(Color(0xFFF5F0E5), Color(0xFFE1D6C1), Color(0xFFFFFCF5))
+    NutrientId.PROTEIN -> listOf(Color(0xFFE9DEC9), Color(0xFFD3C3A6), Color(0xFFF6EEDC))
     NutrientId.SALT -> listOf(Color(0xFFE3E6E0), Color(0xFFBDC5BD), Color(0xFFF8FAF5))
 }
 

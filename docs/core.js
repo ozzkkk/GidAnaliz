@@ -173,6 +173,122 @@
     });
   }
 
+  function buildIngredientCompositionLayers(entries) {
+    const source = Array.isArray(entries) ? entries : [];
+    if (!source.length) return [];
+    const measured = source.filter((entry) => entry && entry.declaredPercent != null);
+    const unmeasured = source.filter((entry) => entry && entry.declaredPercent == null);
+    const declaredTotal = measured.reduce((sum, entry) => sum + entry.declaredPercent, 0);
+
+    if (!measured.length) {
+      return source.slice().reverse().map((ingredient) => ({
+        ingredient,
+        material: classifyMaterial(ingredient.name),
+        hasDeclaredPercent: false,
+        sharePercent: 100 / source.length,
+        isRemainder: false,
+        isIllustrative: true,
+        normalizedForDisplay: false,
+        groupedIngredientNames: []
+      }));
+    }
+
+    const inconsistent = declaredTotal > 100 || (declaredTotal >= 100 && unmeasured.length > 0);
+    if (inconsistent) {
+      const fallbackLayers = buildJarLayers(source);
+      const fractions = jarHeightFractions(fallbackLayers);
+      return fallbackLayers.map((layer, index) => ({
+        ...layer,
+        sharePercent: fractions[index] * 100,
+        isRemainder: false,
+        isIllustrative: true,
+        normalizedForDisplay: true,
+        groupedIngredientNames: []
+      }));
+    }
+
+    const layers = [];
+    const remainderPercent = Math.max(0, 100 - declaredTotal);
+    if (remainderPercent > 1e-8) {
+      layers.push({
+        ingredient: {
+          name: unmeasured.length ? 'Miktarı belirtilmeyen içerikler' : 'Bildirilmeyen kısım',
+          declaredPercent: null,
+          raw: '',
+          percentSuffix: '',
+          separatorAfter: ''
+        },
+        material: 'generic',
+        hasDeclaredPercent: false,
+        sharePercent: remainderPercent,
+        isRemainder: true,
+        isIllustrative: false,
+        normalizedForDisplay: false,
+        groupedIngredientNames: unmeasured.map((entry) => entry.name)
+      });
+    }
+    measured.slice().sort((a, b) => a.declaredPercent - b.declaredPercent).forEach((ingredient) => {
+      layers.push({
+        ingredient,
+        material: classifyMaterial(ingredient.name),
+        hasDeclaredPercent: true,
+        sharePercent: ingredient.declaredPercent,
+        isRemainder: false,
+        isIllustrative: false,
+        normalizedForDisplay: false,
+        groupedIngredientNames: []
+      });
+    });
+    return layers;
+  }
+
+  function ingredientCompositionHeightFractions(layers) {
+    return (Array.isArray(layers) ? layers : []).map((layer) => Math.max(0, layer.sharePercent || 0) / 100);
+  }
+
+  function parseQuantityAmount(value, unit) {
+    const compact = String(value).replace(/\s/g, '');
+    const turkishThousands = compact.match(/^(\d{1,3})\.(\d{3})$/);
+    if (turkishThousands && !/^0+$/.test(turkishThousands[1]) && ['g', 'mg', 'ml', 'cl'].includes(unit)) {
+      return Number(`${turkishThousands[1]}${turkishThousands[2]}`);
+    }
+    return Number(compact.replace(',', '.'));
+  }
+
+  function parsePackageQuantity(value) {
+    const text = String(value == null ? '' : value).trim().toLowerCase();
+    if (!text) return null;
+    const multiplied = text.match(/^\s*(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)\s*(kg|mg|g|ml|cl|l)\b/i);
+    const quantity = multiplied || text.match(/(\d+(?:[.,]\d+)?)\s*(kg|mg|g|ml|cl|l)\b/i);
+    if (!quantity) return null;
+    const count = multiplied ? Number(quantity[1].replace(',', '.')) : 1;
+    const amountText = multiplied ? quantity[2] : quantity[1];
+    const unit = String(quantity[multiplied ? 3 : 2]).toLowerCase();
+    const amount = parseQuantityAmount(amountText, unit);
+    if (!Number.isFinite(count) || !Number.isFinite(amount) || count <= 0 || amount <= 0) return null;
+    if (unit === 'kg') return { amount: count * amount * 1000, unit: 'g' };
+    if (unit === 'mg') return { amount: count * amount / 1000, unit: 'g' };
+    if (unit === 'l') return { amount: count * amount * 1000, unit: 'ml' };
+    if (unit === 'cl') return { amount: count * amount * 10, unit: 'ml' };
+    return { amount: count * amount, unit: unit === 'g' ? 'g' : 'ml' };
+  }
+
+  function scaleNutrientsToPackage(items, quantity) {
+    const packageQuantity = parsePackageQuantity(quantity);
+    if (!packageQuantity || !Array.isArray(items)) return [];
+    const expectedBasis = packageQuantity.unit === 'g' ? '100g' : '100ml';
+    return items.filter((item) => item
+      && item.basis === expectedBasis
+      && typeof item.amount === 'number'
+      && Number.isFinite(item.amount)
+      && item.amount >= 0
+    ).map((item) => ({
+      ...item,
+      packageAmount: item.amount * packageQuantity.amount / 100,
+      packageUnit: item.unit
+    }));
+  }
+
   function buildNutritionJarLayers(items) {
     if (!Array.isArray(items)) return [];
     return items.map((item, index) => {
@@ -363,6 +479,10 @@
     selectProductPhotoUrls,
     buildJarLayers,
     jarHeightFractions,
+    buildIngredientCompositionLayers,
+    ingredientCompositionHeightFractions,
+    parsePackageQuantity,
+    scaleNutrientsToPackage,
     buildNutritionJarLayers,
     nutritionJarHeightFractions,
     classifyMaterial,
