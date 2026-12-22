@@ -54,8 +54,14 @@ test('mobile HTML links the manifest, service worker script and Apple web-app me
   assert.match(html, /viewport[^>]+viewport-fit=cover/);
   assert.match(html, /rel="manifest" href="\.\/manifest\.webmanifest"/);
   assert.match(html, /apple-mobile-web-app-capable" content="yes"/);
+  assert.match(html, /href="\.\/styles\.css\?v=13"/);
+  assert.match(html, /src="\.\/core\.js\?v=13"/);
+  assert.match(html, /src="\.\/app\.js\?v=13"/);
   assert.match(pwaScript, /serviceWorker\.register\('\.\/sw\.js'\)/);
-  assert.match(worker, /gidanaliz-shell-v12/);
+  assert.match(worker, /gidanaliz-shell-v13/);
+  assert.match(worker, /'styles\.css\?v=13'/);
+  assert.match(worker, /'core\.js\?v=13'/);
+  assert.match(worker, /'app\.js\?v=13'/);
   assert.doesNotMatch(worker, /ingredient_jar_overlay/);
   assert.match(worker, /client\.navigate\(client\.url\)/);
   assert.match(worker, /assets\/nutrition-crystal-texture\.jpg/);

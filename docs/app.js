@@ -255,18 +255,20 @@
     const thisRequest = requestSequence;
     activeBarcode = barcode;
     activeLookup = { kind: 'loading', barcode };
-    clearProductView();
-    hideResultCards();
-    setStatus(`Barkod ${barcode} için tam eşleşme aranıyor…`);
     setBusy(true);
-
-    const url = new URL(`https://world.openfoodfacts.org/api/v3/product/${encodeURIComponent(barcode)}`);
-    url.searchParams.set('product_type', 'all');
-    url.searchParams.set('fields', API_FIELDS);
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    let timeout = 0;
 
     try {
+      clearProductView();
+      hideResultCards();
+      setStatus(`Barkod ${barcode} için tam eşleşme aranıyor…`);
+
+      const url = new URL(`https://world.openfoodfacts.org/api/v3/product/${encodeURIComponent(barcode)}`);
+      url.searchParams.set('product_type', 'all');
+      url.searchParams.set('fields', API_FIELDS);
+      const controller = new AbortController();
+      timeout = window.setTimeout(() => controller.abort(), 15000);
+
       const response = await fetch(url.toString(), {
         method: 'GET',
         headers: { Accept: 'application/json' },
@@ -320,9 +322,9 @@
       const isAbort = error && error.name === 'AbortError';
       showLookupFailure(isAbort
         ? 'Ürün kaynağı zamanında yanıt vermedi. Yeni yerel kayıt eklemek için çevrimiçi eşleşmenin doğrulanması gerekir; bu sorguda manuel ekleme açılmadı.'
-        : 'Open Food Facts’e ulaşılamadı. Bağlantını kontrol edip yeniden dene; çevrimiçi sonuç doğrulanamadığı için yeni manuel kayıt eklenmedi.');
+        : 'Arama başlatılamadı veya Open Food Facts’e ulaşılamadı. Sayfayı yenileyip yeniden dene; çevrimiçi sonuç doğrulanamadığı için yeni manuel kayıt eklenmedi.');
     } finally {
-      window.clearTimeout(timeout);
+      if (timeout) window.clearTimeout(timeout);
       if (thisRequest === requestSequence) setBusy(false);
     }
   }
