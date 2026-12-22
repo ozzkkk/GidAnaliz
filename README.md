@@ -4,7 +4,7 @@ Paketli gıda etiketlerini ve besin değerlerini anlaşılır göstermeyi amaçl
 
 ## Web uygulaması
 
-Site dosyaları `docs/` içindedir ve `.github/workflows/pages.yml` ile GitHub Pages'e dağıtılır. İş akışı bu dal ve `main` dalındaki güncellemelerde çalışır. İlk dağıtım denemesi, depoda henüz GitHub Pages sitesi bulunmadığı için durdu. Bir depo yöneticisi bir kez **Settings → Pages → Build and deployment → Source: GitHub Actions** seçmeli; ardından `GitHub Pages web app` iş akışı yeniden çalıştırılmalıdır. Bu oturumun GitHub bağlantısı Pages ayarını oluşturma yetkisi vermediğinden bunu kod üzerinden açamadım.
+Site dosyaları `docs/` içindedir. GitHub Pages şu anda bu dalın (`arena/f5f6f46c-gidanaliz`) `/docs` klasöründen yayın yapacak şekilde ayarlanmıştır; dala yapılan push'lar otomatik dağıtılır. Bu dal `main` ile birleştirildikten sonra kalıcı yayın için **Settings → Pages → Build and deployment → Deploy from a branch** altında `main` ve `/docs` seçilmelidir.
 
 - Barkod sorgusu Open Food Facts API v3'e gider. Yalnızca istenen barkodla **tam kod eşleşmesi** gösterilir; benzer ürün aranmaz. Ürün türü gıda olarak doğrulanmamışsa ayrıntı gösterilmez ve bu çevrimiçi kayıt manuel kayıtla değiştirilemez.
 - Open Food Facts'te Türkçe içindekiler alanı varsa önce o kullanılır. Yoksa yabancı dildeki liste MyMemory üzerinden makine çevirisiyle Türkçe gösterilir. Yalnızca içerik listesi çeviri servisine gönderilir; barkod ve ürün adı gönderilmez. Çevrilen metnin yanında kaynak metin açılabilir; makine çevirisi ambalajı kontrol etmenin yerini tutmaz. Servise erişilemezse sınırlı çevrimdışı sözlük denenir ve çevirinin kısmi olabileceği belirtilir.
