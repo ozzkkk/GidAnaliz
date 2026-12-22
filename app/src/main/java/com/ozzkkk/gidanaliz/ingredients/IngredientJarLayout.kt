@@ -56,7 +56,7 @@ object IngredientJarLayout {
         val unmeasuredCount = layers.size - measuredCount
         val unmeasuredShare = when {
             unmeasuredCount == 0 -> 0.0
-            measuredCount == 0 -> 0.76
+            measuredCount == 0 -> 1.0
             else -> (0.06 + 0.06 * unmeasuredCount).coerceAtMost(0.42)
         }
         val measuredShare = 1.0 - unmeasuredShare

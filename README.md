@@ -1,35 +1,36 @@
 # GıdAnaliz
 
-Android için paketli gıda içerik ve besin analizi uygulaması.
+Paketli gıda etiketlerini ve besin değerlerini anlaşılır göstermeyi amaçlayan bir uygulama. Şu anki teslim aşaması GitHub Pages üzerinde kullanılacak statik web önizlemesidir; son sürüm aşamasına kadar APK üretilmeyecektir.
 
-## Mevcut sürüm: 0.6.2
-- CameraX ve ML Kit ile barkod tarama.
-- Open Food Facts API v3 üzerinden doğrulanmış barkod sorgusu.
-- Yalnızca gıda olduğu doğrulanmış ürünler gösterilir; gıda dışı veya türü belirsiz kayıtların ürün detayları listelenmez.
-- Room ile cihaz içi ürün önbelleği, tarama geçmişi ve favoriler. Hesap gerekmez; çevrimdışı önbellek kullanımı arayüzde belirtilir.
-- Katalogda eşleşmeyen barkodlar için cihazda manuel ürün girişi; bu kayıtlar kullanıcı girdisi/doğrulanmamış olarak etiketlenir ve ortak kataloğa gönderilmez.
-- Yerel geçmiş ve favoriler yalnızca doğrulanmış gıda ürünlerini içerir.
-- Ürün içerikleri, gerçek cam kavanoz görseli ve içerik türüne göre dokularla gösterilir. Kaynakta açık yüzde verilenler küçükten büyüğe sıralanıp kendi aralarında oranlı yükseklikte çizilir; yüzdesi olmayanlara oran uydurulmaz ve temsili olarak belirtilir.
-- Bildirilen besin değerleri, 100 g veya 100 ml başına yetişkin referans alımlarıyla yaklaşık olarak karşılaştırılır (AB 1169/2011, Ek XIII Bölüm B). Eksik/geçersiz değerler bilinmiyor olarak kalır; genel sağlık puanı veya kişisel öneri üretilmez.
+## Web uygulaması
 
-## Teknoloji
-- Kotlin, Jetpack Compose, Material 3
-- CameraX, ML Kit
-- Room, Retrofit, OkHttp, Kotlin Coroutines
-- Open Food Facts (kaynak ve lisans atfı korunur)
+Site dosyaları `docs/` içindedir ve `.github/workflows/pages.yml` ile GitHub Pages'e dağıtılır. İş akışı bu dal ve `main` dalındaki güncellemelerde çalışır. İlk dağıtım için depo ayarlarında **Settings → Pages → Build and deployment → Source: GitHub Actions** seçili olmalıdır. Pages ayarına bu çalışma ortamından erişilemediği için etkin olup olmadığı doğrulanamadı.
 
-## Sonraki aşamalar
-- GıdAnaliz'e ait ayrı Supabase projesiyle Türkiye ürün arşivi (henüz entegre değil).
-- Kaynağı ve belirsizliği açıkça gösteren katkı maddesi, alerjen ve NOVA yorumları; besin değerlendirmesinin kanıta dayalı kapsamını genişletme.
-- WorkManager tabanlı arka plan eşitleme.
+- Barkod sorgusu Open Food Facts API v3'e gider. Yalnızca istenen barkodla **tam kod eşleşmesi** gösterilir; benzer ürün aranmaz. Ürün türü gıda olarak doğrulanmamışsa ayrıntı gösterilmez ve bu çevrimiçi kayıt manuel kayıtla değiştirilemez.
+- Open Food Facts'te Türkçe içindekiler alanı varsa önce o kullanılır. Yoksa yabancı dildeki liste MyMemory üzerinden makine çevirisiyle Türkçe gösterilir. Yalnızca içerik listesi çeviri servisine gönderilir; barkod ve ürün adı gönderilmez. Çevrilen metnin yanında kaynak metin açılabilir; makine çevirisi ambalajı kontrol etmenin yerini tutmaz. Servise erişilemezse sınırlı çevrimdışı sözlük denenir ve çevirinin kısmi olabileceği belirtilir.
+- Manuel ürünler yalnızca çevrimiçi tam eşleşme bulunamadıktan sonra eklenebilir. Aynı barkod, boş olmayan ürün adı ve kullanıcının açık gıda onayı zorunludur. Kayıt yalnızca o tarayıcının `localStorage` alanında tutulur, **doğrulanmamış** olarak etiketlenir ve ortak kataloğa gönderilmez. Eşleşen çevrimiçi gıda, gıda dışı veya türü belirsiz kayıt manuel ürünle ezilmez.
+- Kavanoz görünümünde yalnızca etikette açıkça bildirilen yüzdeler kullanılır. Yüzdeli katmanlar alttan üste küçükten büyüğe sıralanır ve bildirilen oranlarla orantılıdır. Yüzdesi bilinmeyenlere sayı atanmaz; eşit yükseklikleri sadece temsili görünüm olarak açıklanır. Hiç yüzde yoksa içerik tüm kavanoz boyunca gösterilir; bu miktar tahmini değildir. Doku ve renkler içerik türüne göre değişir.
+- Bildirilen besin değerleri 100 g veya 100 ml başına gösterilir ve AB 1169/2011 Ek XIII Bölüm B yetişkin referans alımlarıyla yaklaşık karşılaştırılır. Bu kişisel hedef, sağlık puanı veya öneri değildir. Eksik değerler sıfır sayılmaz; belirtilmeyen alerjen bilgisi “alerjen yok” anlamına gelmez.
+- Uyumlu tarayıcılarda barkod kamerası açılır; desteklenmeyen tarayıcılarda barkod elle girilebilir.
 
-## Derleme
-GitHub Actions, `main` dalına yapılan push ve Actions sekmesinden manuel çalıştırma ile debug APK üretir. APK, başarılı iş akışının `GidAnaliz-debug-apk` artifact'i olarak sunulur.
+## Android kaynak kodu
 
-## İlk sürüm ilkeleri
-- Hesap/oturum açma, reklam veya zorunlu yapay zekâ yok.
-- Eksik besin verisi sıfır kabul edilmez; eksik alerjen verisi "alerjen yok" olarak yorumlanmaz.
-- Ürün kaynağı ve önbellek durumu arayüzde belirtilir.
-- Yanlış barkod eşleşmesi yapılmaz; tür belirsizse gıda analizi başlatılmaz.
-- Open Food Facts verileri ve GıdAnaliz'e ait veriler ayrı kaynaklar olarak tutulur.
-- Yerel geçmiş ve favoriler cihazda saklanır; hesap veya Supabase'e yüklenmez.
+Android uygulamasının mevcut kaynak sürümü 0.6.2'dir. Kotlin, Jetpack Compose, CameraX, ML Kit, Room ve Retrofit kullanır. Android'e ait otomatik iş akışı artık yalnızca birim testlerini çalıştırır; APK oluşturma ve yükleme adımları kaldırılmıştır. Son sürüm istendiğinde APK üretimi ayrıca etkinleştirilecektir.
+
+## Testler
+
+Web uygulamasının parser, çeviri yedeği, manuel kayıt kuralları ve kavanoz yerleşimi testleri Node.js ile çalıştırılır:
+
+```sh
+node --test web-tests/core.test.cjs
+```
+
+Android birim testleri GitHub Actions'ta `:app:testDebugUnitTest` ile çalışır. Bu iş akışında APK derleme görevi yoktur.
+
+## Veri ilkeleri
+
+- Hesap, reklam veya zorunlu oturum açma yoktur.
+- Ürün barkodu Open Food Facts'e, yabancı içindekiler metni Türkçe çeviri gerektiğinde MyMemory'e gönderilir.
+- Manuel ürün bilgileri yalnızca kullanıcının tarayıcısında saklanır; sunucuya veya Supabase'e yüklenmez.
+- Kaynağı doğrulanmamış ürün, otomatik olarak “gıda” sayılmaz.
+- Open Food Facts verisi kaynak adıyla gösterilir; ürün etiketinde kullanıcı tarafından girilmiş hatalı bilgi bulunabileceği için ambalaj esas alınmalıdır.

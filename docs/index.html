@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#237a4b">
+  <meta name="description" content="GıdAnaliz web önizlemesi: barkodla ürün bilgisi, Türkçe içindekiler ve yerel manuel ürün kaydı.">
+  <title>GıdAnaliz · Web önizleme</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./core.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="GıdAnaliz ana sayfa">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span class="brand-copy"><strong>GıdAnaliz</strong><small>Ürünü tanı, içeriğini anla</small></span>
+      </a>
+      <span class="web-badge">Web önizleme</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="eyebrow">GIDA ETİKETİ REHBERİ</p>
+        <h1>İçindekileri daha anlaşılır gör.</h1>
+        <p>Barkodu ara; bulunan ürünün içindekilerini Türkçe görüntüle. Eşleşme yoksa ürünü yalnızca bu cihazda manuel kaydet.</p>
+      </section>
+
+      <section class="search-card" aria-labelledby="search-title">
+        <h2 id="search-title">Barkod sorgula</h2>
+        <form id="lookup-form" class="lookup-form">
+          <label class="field-label" for="barcode-input">Ürün barkodu</label>
+          <div class="lookup-row">
+            <input id="barcode-input" name="barcode" type="text" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="Örn. 8684992020400" aria-describedby="barcode-help" required>
+            <button id="search-button" class="button button-primary" type="submit">Ürünü ara</button>
+          </div>
+          <div class="lookup-actions">
+            <button id="scan-button" class="button button-secondary is-hidden" type="button">Kamerayla tara</button>
+            <span id="barcode-help" class="field-help">Barkodu rakam olarak girebilir veya uyumlu tarayıcıda kamerayla tarayabilirsin.</span>
+          </div>
+        </form>
+        <div class="privacy-note"><span aria-hidden="true">🔒</span><span>Ürün sorgusu Open Food Facts'e gönderilir. Türkçe alan yoksa yalnızca içindekiler metni MyMemory'e çeviri için iletilir. Manuel kayıtlar sadece bu tarayıcıda tutulur; ortak kataloğa yüklenmez.</span></div>
+        <div id="status-message" class="status-message is-hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <section id="not-found-card" class="result-card is-hidden" aria-live="polite">
+        <div class="result-heading-row">
+          <div>
+            <p class="eyebrow">BARKOD SONUCU</p>
+            <h2 id="not-found-title">Henüz katalogda olmayabilir</h2>
+          </div>
+          <span class="status-pill status-unverified">Eşleşme yok</span>
+        </div>
+        <p id="not-found-copy" class="result-copy"></p>
+        <p class="field-help">Benzer isimli başka bir ürün gösterilmedi.</p>
+        <button id="open-manual-button" class="button button-secondary button-wide" type="button">Ürünü manuel ekle</button>
+      </section>
+
+      <section id="unsupported-card" class="result-card is-hidden" aria-live="polite">
+        <div class="result-heading-row">
+          <div><p class="eyebrow">BARKOD SONUCU</p><h2>Gıda ürünü doğrulanamadı</h2></div>
+          <span class="status-pill status-unverified">Ürün gösterilmedi</span>
+        </div>
+        <p id="unsupported-copy" class="result-copy"></p>
+      </section>
+
+      <section id="manual-entry-card" class="result-card is-hidden">
+        <button id="manual-back-button" class="text-button" type="button">← Sonuca dön</button>
+        <p class="eyebrow">YEREL KAYIT</p>
+        <h2>Ürünü bu cihaza manuel ekle</h2>
+        <p class="result-copy">Etikette okuyabildiğin bilgileri gir. Bilmediğin alanları boş bırak.</p>
+        <div class="local-only-callout">Bu kayıt bu tarayıcının yerel depolamasında kalır. Open Food Facts'e veya ortak kataloğa gönderilmez; kullanıcı girişi olarak işaretlenir.</div>
+        <form id="manual-form" class="manual-form">
+          <label class="field-label" for="manual-barcode">Taranan barkod</label>
+          <input id="manual-barcode" type="text" readonly>
+          <label class="field-label" for="manual-name">Ürün adı <span class="required">*</span></label>
+          <input id="manual-name" type="text" maxlength="120" autocomplete="off" placeholder="Ürün adı" required>
+          <label class="field-label" for="manual-brand">Marka (isteğe bağlı)</label>
+          <input id="manual-brand" type="text" maxlength="120" autocomplete="off" placeholder="Marka">
+          <label class="field-label" for="manual-quantity">Net miktar (isteğe bağlı)</label>
+          <input id="manual-quantity" type="text" maxlength="60" autocomplete="off" placeholder="Örn. 250 g">
+          <label class="field-label" for="manual-ingredients">İçindekiler (isteğe bağlı)</label>
+          <textarea id="manual-ingredients" rows="4" placeholder="Ambalajdaki içindekiler listesi"></textarea>
+          <label class="field-label" for="manual-allergens">Alerjen bilgisi (isteğe bağlı)</label>
+          <textarea id="manual-allergens" rows="2" placeholder="Belirtilmiyorsa boş bırak"></textarea>
+          <fieldset class="nutrient-fieldset">
+            <legend>Besin değerleri (isteğe bağlı)</legend>
+            <p class="field-help">Etiketteki ölçü temelini seç; yazılmayan değerler bilinmiyor kalır.</p>
+            <div class="basis-row">
+              <label><input type="radio" name="nutrient-basis" value="100g" checked> 100 g</label>
+              <label><input type="radio" name="nutrient-basis" value="100ml"> 100 ml</label>
+            </div>
+            <div class="nutrient-grid">
+              <label>Enerji (kcal)<input id="manual-energy" type="number" min="0" max="1000" step="any"></label>
+              <label>Yağ (g)<input id="manual-fat" type="number" min="0" max="100" step="any"></label>
+              <label>Doymuş yağ (g)<input id="manual-saturated-fat" type="number" min="0" max="100" step="any"></label>
+              <label>Karbonhidrat (g)<input id="manual-carbohydrates" type="number" min="0" max="100" step="any"></label>
+              <label>Şekerler (g)<input id="manual-sugars" type="number" min="0" max="100" step="any"></label>
+              <label>Protein (g)<input id="manual-proteins" type="number" min="0" max="100" step="any"></label>
+              <label>Tuz (g)<input id="manual-salt" type="number" min="0" max="100" step="any"></label>
+            </div>
+          </fieldset>
+          <label class="attestation"><input id="manual-food-attested" type="checkbox" required><span>Ambalajı kontrol ettim; bu ürün gıdadır.</span></label>
+          <p id="manual-error" class="form-error is-hidden" role="alert"></p>
+          <button class="button button-primary button-wide" type="submit">Bu cihaza kaydet</button>
+        </form>
+      </section>
+
+      <section id="product-card" class="product-card is-hidden" aria-live="polite">
+        <div class="product-topline">
+          <div><p class="eyebrow">ÜRÜN BİLGİSİ</p><h2 id="product-name"></h2></div>
+          <span id="product-status" class="status-pill"></span>
+        </div>
+        <div id="product-meta" class="product-meta"></div>
+        <p id="product-provenance" class="provenance is-hidden"></p>
+
+        <section class="ingredients-section">
+          <div class="section-title-row">
+            <div><p class="eyebrow">ETİKET BİLGİSİ</p><h3>İçindekiler</h3></div>
+            <span class="language-pill">Türkçe görünüm</span>
+          </div>
+          <p id="translation-note" class="translation-note"></p>
+          <p id="ingredients-text" class="ingredients-text"></p>
+          <button id="toggle-original-button" class="text-button is-hidden" type="button">Kaynak metni göster</button>
+          <p id="original-ingredients" class="ingredients-text source-text is-hidden"></p>
+          <div id="jar-component" class="jar-component is-hidden">
+            <div class="jar-heading"><div><h4>İçerik kavanozu</h4><p>Yüzdesi bilinenler alttan üste küçükten büyüğe</p></div></div>
+            <div class="jar-stage">
+              <canvas id="jar-canvas" width="346" height="517" aria-label="İçerik katmanlarının kavanoz görünümü"></canvas>
+              <img id="jar-image" src="./assets/ingredient_jar_overlay.png" alt="Şeffaf cam kavanoz, ahşap kapaklı">
+            </div>
+            <ul id="ingredient-legend" class="ingredient-legend"></ul>
+            <p id="jar-note" class="jar-note"></p>
+          </div>
+        </section>
+
+        <section id="nutrition-section" class="nutrition-section is-hidden">
+          <div class="section-title-row"><div><p class="eyebrow">BİLDİRİLEN DEĞERLER</p><h3>Besin değerleri</h3></div></div>
+          <p class="field-help">Bildirilen değerler yetişkin referans alımlarıyla yaklaşık karşılaştırılır; eksik bilgi sıfır kabul edilmez.</p>
+          <dl id="nutrition-list" class="nutrition-list"></dl>
+        </section>
+        <p id="allergen-note" class="allergen-note is-hidden"></p>
+        <p id="manual-bottom-note" class="manual-bottom-note is-hidden"></p>
+        <button id="delete-manual-button" class="text-button danger is-hidden" type="button">Bu yerel kaydı sil</button>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>GıdAnaliz web önizlemesi</span>
+      <span>Ürün verisi: Open Food Facts · Manuel kayıtlar: yalnızca bu tarayıcı</span>
+    </footer>
+  </div>
+  <dialog id="camera-dialog" class="camera-dialog">
+    <div class="camera-content"><div class="camera-top"><h2>Barkodu tara</h2><button id="close-camera-button" class="icon-button" type="button" aria-label="Kamerayı kapat">×</button></div><video id="camera-video" playsinline muted></video><p id="camera-status" class="field-help">Barkodu kadrajda tut.</p></div>
+  </dialog>
+</body>
+</html>

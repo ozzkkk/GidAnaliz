@@ -1,0 +1,283 @@
+/* Small dependency-free domain layer shared by the GitHub Pages UI and Node tests. */
+(function (root) {
+  'use strict';
+
+  const KNOWN_PREFIX = /^(?:ingredients?|zutaten|ingrédients?|ingredientes?|ingredienti|ingrediënten|içindekiler)\s*:\s*/i;
+  const NUMBER = '(\\d{1,3}(?:[.,]\\d+)?)';
+  const PAREN_PERCENT = new RegExp('^\\s*(\\(\\s*(?:%\\s*' + NUMBER + '|' + NUMBER + '\\s*%)\\s*\\))\\s*$');
+  const TRAILING_PERCENT = new RegExp('^\\s+(%\\s*' + NUMBER + '|' + NUMBER + '\\s*%)\\s*$');
+
+  function normalizeText(value) {
+    return String(value == null ? '' : value)
+      .toLocaleLowerCase('tr-TR')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ı/g, 'i')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function stripIngredientPrefix(text) {
+    return String(text == null ? '' : text).trim().replace(KNOWN_PREFIX, '').trim();
+  }
+
+  function splitIngredientText(text) {
+    const source = stripIngredientPrefix(text);
+    if (!source) return [];
+    const parts = [];
+    let start = 0;
+    let parentheses = 0;
+    let brackets = 0;
+    for (let index = 0; index < source.length; index += 1) {
+      const character = source[index];
+      if (character === '(') parentheses += 1;
+      else if (character === ')') parentheses = Math.max(0, parentheses - 1);
+      else if (character === '[') brackets += 1;
+      else if (character === ']') brackets = Math.max(0, brackets - 1);
+      else if ((character === ',' || character === ';') && parentheses === 0 && brackets === 0) {
+        const raw = source.slice(start, index).trim();
+        if (raw) parts.push({ raw, separatorAfter: character });
+        start = index + 1;
+      }
+    }
+    const last = source.slice(start).trim();
+    if (last) parts.push({ raw: last, separatorAfter: '' });
+    if (parts.length) parts[parts.length - 1].separatorAfter = '';
+    return parts;
+  }
+
+  function parsePercentSuffix(raw) {
+    const trimmed = String(raw || '').trim();
+    const parenthesized = trimmed.match(/\s*(\(\s*(?:(?:%\s*)(\d{1,3}(?:[.,]\d+)?)|((?:\d{1,3}(?:[.,]\d+)?)\s*%))\s*\))\s*$/);
+    const trailing = parenthesized ? null : trimmed.match(/\s+(?:(?:%\s*)(\d{1,3}(?:[.,]\d+)?)|((?:\d{1,3}(?:[.,]\d+)?)\s*%))\s*$/);
+    const match = parenthesized || trailing;
+    if (!match) return { name: trimmed, declaredPercent: null, percentSuffix: '' };
+    const numberText = parenthesized
+      ? (parenthesized[2] || (parenthesized[3] || '').replace(/\s*%$/, ''))
+      : (trailing[1] || (trailing[2] || '').replace(/\s*%$/, ''));
+    const percent = Number(numberText.replace(',', '.'));
+    if (!Number.isFinite(percent) || percent < 0 || percent > 100) {
+      return { name: trimmed, declaredPercent: null, percentSuffix: '' };
+    }
+    const suffix = trimmed.slice(match.index).trim();
+    const name = trimmed.slice(0, match.index).trim();
+    if (!name) return { name: trimmed, declaredPercent: null, percentSuffix: '' };
+    return { name, declaredPercent: percent, percentSuffix: suffix };
+  }
+
+  function parseIngredients(text) {
+    return splitIngredientText(text).map((part) => {
+      const parsed = parsePercentSuffix(part.raw);
+      return {
+        raw: part.raw,
+        name: parsed.name,
+        declaredPercent: parsed.declaredPercent,
+        percentSuffix: parsed.percentSuffix,
+        separatorAfter: part.separatorAfter
+      };
+    });
+  }
+
+  function formatTranslatedIngredients(entries, translations) {
+    return entries.map((entry, index) => {
+      const translated = String(translations[index] == null ? entry.name : translations[index]).trim();
+      const suffix = entry.percentSuffix ? ' ' + entry.percentSuffix : '';
+      const separator = entry.separatorAfter ? entry.separatorAfter + ' ' : '';
+      return translated + suffix + (index < entries.length - 1 ? separator || ', ' : '');
+    }).join('');
+  }
+
+  function buildJarLayers(entries) {
+    const unmeasured = entries.filter((entry) => entry.declaredPercent == null).slice().reverse();
+    const measured = entries
+      .filter((entry) => entry.declaredPercent != null)
+      .slice()
+      .sort((a, b) => a.declaredPercent - b.declaredPercent);
+    return unmeasured.concat(measured).map((ingredient) => ({
+      ingredient,
+      material: classifyMaterial(ingredient.name),
+      hasDeclaredPercent: ingredient.declaredPercent != null
+    }));
+  }
+
+  function jarHeightFractions(layers) {
+    if (!layers || layers.length === 0) return [];
+    const measuredCount = layers.reduce((count, layer) => count + (layer.hasDeclaredPercent ? 1 : 0), 0);
+    const unmeasuredCount = layers.length - measuredCount;
+    const unmeasuredShare = unmeasuredCount === 0
+      ? 0
+      : measuredCount === 0
+        ? 1
+        : Math.min(0.06 + 0.06 * unmeasuredCount, 0.42);
+    const measuredShare = 1 - unmeasuredShare;
+    const declaredTotal = layers.reduce((sum, layer) => sum + (layer.ingredient.declaredPercent || 0), 0);
+    return layers.map((layer) => {
+      if (!layer.hasDeclaredPercent) return unmeasuredShare / unmeasuredCount;
+      if (declaredTotal > 0) return measuredShare * layer.ingredient.declaredPercent / declaredTotal;
+      return measuredShare / measuredCount;
+    });
+  }
+
+  function classifyMaterial(name) {
+    const normalized = normalizeText(name);
+    const words = new Set(normalized.split(/[^a-z0-9]+/).filter(Boolean));
+    const has = (...tokens) => tokens.some((token) => token.includes(' ')
+      ? normalized.includes(token)
+      : words.has(token));
+    if (has('sugar', 'sucre', 'zucker', 'zucchero', 'azucar', 'acucar', 'sakkaroz', 'sucrose', 'glucose', 'glikoz', 'glucose syrup', 'fructose', 'fruktoz', 'dextrose', 'dekstroz', 'maltose', 'maltodextrin')) return 'sugar';
+    if (has('cocoa', 'cacao', 'kakao', 'chocolate', 'chocolat', 'schokolade', 'cioccolato', 'cikolata')) return 'cocoa';
+    if (has('salt', 'sel', 'salz', 'sale', 'sal', 'tuz', 'sodium chloride', 'sodyum klorur')) return 'salt';
+    if (has('milk', 'lait', 'milch', 'latte', 'leche', 'leite', 'sut', 'cream', 'creme', 'krema', 'yogurt', 'yoghurt', 'yaourt', 'joghurt', 'cheese', 'fromage', 'kase', 'peynir', 'butter', 'beurre', 'butter', 'tereyagi', 'whey', 'serum')) return 'dairy';
+    if (has('oil', 'huile', 'ol', 'olio', 'aceite', 'oleo', 'yag', 'olive oil', 'zeytinyagi', 'sunflower', 'aycicek', 'coconut', 'hindistan cevizi', 'vegetable oil', 'bitkisel yag', 'rapeseed')) return 'oil';
+    if (has('honey', 'miel', 'honig', 'miele', 'miel', 'bal', 'syrup', 'sirop', 'sirup', 'surup', 'molasses', 'melasse', 'pekmez')) return 'honey';
+    if (has('water', 'eau', 'wasser', 'acqua', 'agua', 'su')) return 'water';
+    if (has('flour', 'farine', 'mehl', 'farina', 'harina', 'farinha', 'un', 'starch', 'amidon', 'starke', 'fecule', 'nisasta', 'tapioca', 'manioc')) return 'flour';
+    if (has('rice', 'riz', 'reis', 'riso', 'arroz', 'pirinc', 'oat', 'oats', 'avoine', 'hafer', 'avena', 'yulaf', 'corn', 'mais', 'maize', 'misir', 'wheat', 'ble', 'weizen', 'trigo', 'bugday', 'barley', 'orge', 'gerste', 'cebada', 'arpa', 'grain', 'cereal', 'cereals', 'semolina', 'semoule', 'griess', 'irmik', 'quinoa', 'kinoa', 'sesame', 'sesam', 'susam')) return 'grain';
+    if (has('herb', 'herbs', 'spice', 'spices', 'epice', 'gewurz', 'baharat', 'parsley', 'persil', 'petersilie', 'maydanoz', 'basil', 'basilic', 'basilikum', 'feslegen', 'mint', 'menthe', 'minze', 'nane', 'thyme', 'thym', 'thymian', 'kekik')) return 'herb';
+    return 'generic';
+  }
+
+  const DICTIONARY = [
+    ['glucose-fructose syrup', 'glikoz-fruktoz şurubu'], ['glucose syrup', 'glikoz şurubu'], ['fructose syrup', 'fruktoz şurubu'],
+    ['vegetable oil', 'bitkisel yağ'], ['vegetable oils', 'bitkisel yağlar'], ['vegetable fat', 'bitkisel yağ'], ['vegetable fats', 'bitkisel yağlar'],
+    ['sunflower oil', 'ayçiçek yağı'], ['olive oil', 'zeytinyağı'], ['coconut oil', 'hindistan cevizi yağı'], ['palm oil', 'palmiye yağı'], ['rapeseed oil', 'kanola yağı'],
+    ['cocoa butter', 'kakao yağı'], ['cocoa mass', 'kakao kitlesi'], ['cocoa powder', 'kakao tozu'], ['cocoa solids', 'kakao kuru maddesi'],
+    ['skimmed milk powder', 'yağsız süt tozu'], ['whole milk powder', 'tam yağlı süt tozu'], ['milk powder', 'süt tozu'], ['whey powder', 'peynir altı suyu tozu'],
+    ['modified starch', 'modifiye nişasta'], ['corn starch', 'mısır nişastası'], ['maize starch', 'mısır nişastası'], ['wheat flour', 'buğday unu'],
+    ['natural flavouring', 'doğal aroma verici'], ['natural flavoring', 'doğal aroma verici'], ['natural flavours', 'doğal aromalar'], ['natural flavors', 'doğal aromalar'],
+    ['raising agent', 'kabartıcı'], ['acidity regulator', 'asitlik düzenleyici'], ['emulsifier', 'emülgatör'], ['flavour enhancer', 'tat artırıcı'], ['flavor enhancer', 'tat artırıcı'],
+    ['citric acid', 'sitrik asit'], ['ascorbic acid', 'askorbik asit'], ['sunflower lecithin', 'ayçiçeği lesitini'], ['soy lecithin', 'soya lesitini'],
+    ['maltodextrin', 'maltodekstrin'], ['vanilla extract', 'vanilya özütü'], ['lemon juice', 'limon suyu'], ['tomato paste', 'domates salçası'],
+    ['sugar', 'şeker'], ['sucre', 'şeker'], ['zucker', 'şeker'], ['zucchero', 'şeker'], ['azúcar', 'şeker'], ['açúcar', 'şeker'], ['sucrose', 'sakkaroz'], ['glucose', 'glikoz'], ['fructose', 'fruktoz'], ['dextrose', 'dekstroz'],
+    ['salt', 'tuz'], ['sel', 'tuz'], ['salz', 'tuz'], ['sale', 'tuz'], ['water', 'su'], ['eau', 'su'], ['wasser', 'su'], ['acqua', 'su'], ['agua', 'su'],
+    ['milk', 'süt'], ['lait', 'süt'], ['milch', 'süt'], ['latte', 'süt'], ['leche', 'süt'], ['leite', 'süt'], ['butter', 'tereyağı'], ['beurre', 'tereyağı'],
+    ['flour', 'un'], ['farine', 'un'], ['mehl', 'un'], ['farina', 'un'], ['harina', 'un'], ['starch', 'nişasta'], ['amidon', 'nişasta'], ['oil', 'yağ'], ['huile', 'yağ'], ['olio', 'yağ'], ['aceite', 'yağ'],
+    ['honey', 'bal'], ['miel', 'bal'], ['honig', 'bal'], ['miele', 'bal'], ['syrup', 'şurup'], ['sirop', 'şurup'], ['sirup', 'şurup'],
+    ['wheat', 'buğday'], ['blé', 'buğday'], ['weizen', 'buğday'], ['trigo', 'buğday'], ['rice', 'pirinç'], ['riz', 'pirinç'], ['reis', 'pirinç'], ['arroz', 'pirinç'],
+    ['oats', 'yulaf'], ['oat', 'yulaf'], ['avoine', 'yulaf'], ['hafer', 'yulaf'], ['corn', 'mısır'], ['mais', 'mısır'], ['maize', 'mısır'],
+    ['yeast', 'maya'], ['levure', 'maya'], ['hefe', 'maya'], ['hazelnut', 'fındık'], ['hazelnuts', 'fındık'], ['noisette', 'fındık'], ['haselnuss', 'fındık'],
+    ['almond', 'badem'], ['almonds', 'badem'], ['amande', 'badem'], ['peanut', 'yer fıstığı'], ['peanuts', 'yer fıstığı'], ['arachide', 'yer fıstığı'],
+    ['cocoa', 'kakao'], ['cacao', 'kakao'], ['chocolate', 'çikolata'], ['chocolat', 'çikolata'], ['schokolade', 'çikolata'],
+    ['sodium bicarbonate', 'sodyum bikarbonat'], ['baking soda', 'karbonat'], ['potato starch', 'patates nişastası'], ['potato', 'patates'],
+    ['sesame seeds', 'susam'], ['sesame', 'susam'], ['sunflower seeds', 'ay çekirdeği'], ['tomato', 'domates'], ['onion', 'soğan'], ['garlic', 'sarımsak'],
+    ['salted', 'tuzlu'], ['sugar syrup', 'şeker şurubu']
+  ].sort((a, b) => b[0].length - a[0].length);
+
+  function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function translateWithDictionary(text) {
+    let translated = String(text == null ? '' : text);
+    let replacements = 0;
+    DICTIONARY.forEach(([source, target]) => {
+      const pattern = escapeRegExp(source).replace(/\\ /g, '\\s+');
+      const expression = new RegExp('(^|[^\\p{L}])(' + pattern + ')(?=$|[^\\p{L}])', 'giu');
+      translated = translated.replace(expression, (_match, prefix) => {
+        replacements += 1;
+        return prefix + target;
+      });
+    });
+    return { text: translated, replacements };
+  }
+
+  function languageCode(value) {
+    const match = String(value || '').trim().toLowerCase().match(/^([a-z]{2,3})(?:[-_:].*)?$/);
+    return match ? match[1] : null;
+  }
+
+  function isValidBarcode(value) {
+    return /^\d{8,14}$/.test(String(value == null ? '' : value).trim());
+  }
+
+  function isValidManualProduct(product, barcode) {
+    return Boolean(product)
+      && isValidBarcode(barcode)
+      && String(product.barcode == null ? '' : product.barcode) === String(barcode)
+      && String(product.name == null ? '' : product.name).trim().length > 0
+      && product.attestedFood === true
+      && product.verified === false;
+  }
+
+  function canCreateManualProduct(details) {
+    const input = details || {};
+    const lookup = input.activeLookup || {};
+    const barcode = String(input.barcode == null ? '' : input.barcode).trim();
+    return isValidBarcode(barcode)
+      && barcode === String(input.activeBarcode == null ? '' : input.activeBarcode)
+      && lookup.kind === 'not-found'
+      && lookup.barcode === barcode
+      && String(input.productName == null ? '' : input.productName).trim().length > 0
+      && input.foodAttested === true
+      && input.existingProduct !== true;
+  }
+
+  function detectSourceLanguage(text, product) {
+    const metadata = product || {};
+    const explicit = [metadata.lc, metadata.lang, metadata.language_code, metadata.languageCode]
+      .map(languageCode).find(Boolean);
+    const tags = Array.isArray(metadata.languages_tags) ? metadata.languages_tags : [];
+    const tagged = tags.map((tag) => languageCode(tag)).find(Boolean);
+    if (explicit) return explicit;
+    if (tagged) return tagged;
+
+    const source = String(text || '').toLocaleLowerCase();
+    if (/[\u0400-\u04ff]/.test(source)) return 'ru';
+    if (/[\u0600-\u06ff]/.test(source)) return 'ar';
+    if (/[\u0370-\u03ff]/.test(source)) return 'el';
+    if (/[\u3040-\u30ff]/.test(source)) return 'ja';
+    if (/[\u4e00-\u9fff]/.test(source)) return 'zh';
+    if (/[\uac00-\ud7af]/.test(source)) return 'ko';
+    if (/[\u0590-\u05ff]/.test(source)) return 'he';
+    if (/[\u0e00-\u0e7f]/.test(source)) return 'th';
+    const normalized = normalizeText(source);
+    if (/[ğışı]/i.test(source) || /\b(içindekiler|seker|şeker|tuz|bitkisel|bugday|buğday|aycicek|ayçiçek|sut|süt|yag|yağ|un|nisasta|nişasta)\b/i.test(source)) return 'tr';
+    if (/\b(açúcar|acucar|óleo|oleo|água|agua|manteiga)\b/i.test(source)) return 'pt';
+
+    const cues = {
+      en: ['sugar', 'salt', 'water', 'vegetable oil', 'oil', 'flour', 'milk', 'butter', 'powder', 'syrup', 'starch', 'wheat', 'cocoa', 'chocolate'],
+      fr: ['sucre', 'sel', 'eau', 'huile', 'farine', 'lait', 'beurre', 'poudre', 'chocolat', 'sirop', 'amidon'],
+      de: ['zutaten', 'zucker', 'salz', 'wasser', 'öl', 'mehl', 'milch', 'butter', 'pulver', 'sirup', 'stärke'],
+      es: ['ingredientes', 'azúcar', 'sal', 'agua', 'aceite', 'harina', 'leche', 'mantequilla', 'polvo', 'jarabe', 'almidón'],
+      it: ['ingredienti', 'zucchero', 'sale', 'acqua', 'olio', 'farina', 'latte', 'burro', 'polvere', 'sciroppo', 'amido'],
+      pt: ['ingredientes', 'açúcar', 'sal', 'água', 'óleo', 'farinha', 'leite', 'manteiga', 'pó', 'xarope', 'amido'],
+      nl: ['ingredienten', 'suiker', 'zout', 'water', 'olie', 'meel', 'melk', 'boter', 'poeder', 'siroop', 'zetmeel'],
+      pl: ['składniki', 'cukier', 'sól', 'woda', 'olej', 'mąka', 'mleko', 'masło', 'proszek', 'syrop', 'skrobia']
+    };
+    const matchesCue = (value, cue) => {
+      const phrase = escapeRegExp(normalizeText(cue)).replace(/ /g, '\\s+');
+      return new RegExp('(?:^|[^a-z0-9])' + phrase + '(?:$|[^a-z0-9])').test(value);
+    };
+    let bestLanguage = 'en';
+    let bestScore = 0;
+    Object.keys(cues).forEach((language) => {
+      const score = cues[language].reduce((sum, cue) => sum + (matchesCue(normalized, cue) ? 1 : 0), 0);
+      if (score > bestScore) {
+        bestScore = score;
+        bestLanguage = language;
+      }
+    });
+    return bestLanguage;
+  }
+
+  const core = {
+    normalizeText,
+    stripIngredientPrefix,
+    splitIngredientText,
+    parsePercentSuffix,
+    parseIngredients,
+    formatTranslatedIngredients,
+    buildJarLayers,
+    jarHeightFractions,
+    classifyMaterial,
+    translateWithDictionary,
+    detectSourceLanguage,
+    languageCode,
+    isValidBarcode,
+    isValidManualProduct,
+    canCreateManualProduct
+  };
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = core;
+  if (root) root.GidAnalizCore = core;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

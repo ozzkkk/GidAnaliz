@@ -156,7 +156,8 @@ fun IngredientJarPreview(
             explanationText(
                 isUserEntered = isUserEntered,
                 measuredCount = measuredCount,
-                unmeasuredCount = unmeasuredCount
+                unmeasuredCount = unmeasuredCount,
+                layers = layers
             ),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
@@ -167,13 +168,19 @@ fun IngredientJarPreview(
 private fun explanationText(
     isUserEntered: Boolean,
     measuredCount: Int,
-    unmeasuredCount: Int
+    unmeasuredCount: Int,
+    layers: List<IngredientJarLayer>
 ): String {
     val origin = if (isUserEntered) "girilen metinde" else "kaynak metinde"
     val missingPercentPrefix = if (isUserEntered) "Girilen metinde" else "Kaynak metinde"
+    val declaredPercentTotal = layers.sumOf { it.ingredient.declaredPercent ?: 0.0 }
     return when {
         measuredCount == 0 ->
             "$missingPercentPrefix açık yüzde bilgisi yok. Katmanlar içerik türüne göre resmedilir; yükseklikleri temsili olup miktar tahmini değildir."
+        declaredPercentTotal == 0.0 && unmeasuredCount > 0 ->
+            "Yüzdesi bilinmeyen içerikler ile kaynakta yüzde değeri sıfır olan içerikler kendi gruplarında eşit, temsili yüksekliktedir; gerçek miktar veya oran tahmini değildir."
+        declaredPercentTotal == 0.0 ->
+            "Kaynakta verilen yüzdelerin toplamı sıfır. Katmanlar yalnızca ayırt etmek için eşit gösterilir; yükseklikler miktar ölçeği değildir."
         unmeasuredCount > 0 ->
             "Yüzdesi bildirilen içerikler küçükten büyüğe sıralanıp kendi aralarında oranlı çizilir. Yüzdesi belirtilmeyen $unmeasuredCount içerik altta eşit, temsili yüksekliktedir; gerçek miktarları tahmin edilmez."
         else ->

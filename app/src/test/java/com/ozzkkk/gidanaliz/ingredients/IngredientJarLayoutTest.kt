@@ -41,6 +41,22 @@ class IngredientJarLayoutTest {
     }
 
     @Test
+    fun allUnknownIngredientsFillTheJarWithoutInventingPercentages() {
+        val layers = IngredientJarLayout.build(
+            listOf(
+                IngredientEntry("Wheat flour"),
+                IngredientEntry("Cocoa"),
+                IngredientEntry("Salt")
+            )
+        )
+
+        val heights = IngredientJarLayout.heightFractions(layers)
+        assertEquals(1.0, heights.sum(), 0.000001)
+        assertEquals(listOf(1.0 / 3, 1.0 / 3, 1.0 / 3), heights)
+        assertTrue(layers.all { it.ingredient.declaredPercent == null })
+    }
+
+    @Test
     fun ingredientNamesSelectRecognizableMaterialTextures() {
         assertEquals(IngredientMaterial.SUGAR, IngredientJarLayout.build(listOf(IngredientEntry("Şeker"))).single().material)
         assertEquals(IngredientMaterial.OIL, IngredientJarLayout.build(listOf(IngredientEntry("Ayçiçek yağı"))).single().material)
