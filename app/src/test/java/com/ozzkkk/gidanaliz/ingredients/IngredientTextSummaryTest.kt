@@ -44,7 +44,7 @@ class IngredientTextSummaryTest {
 
         assertTrue(summary.rows.all { it.percentage == null })
         assertTrue(summary.rows.all { it.source == IngredientPercentageSource.NOT_REPORTED })
-        assertTrue(summary.note.contains("oranlar belirlenemiyor"))
+        assertTrue(summary.note.contains("oranları belirlenemiyor"))
         assertTrue(summary.note.contains("Yüzdeler eşit dağıtılmadı"))
         assertNull(summary.packageAmountsNote)
     }
