@@ -83,6 +83,9 @@ object PackageNutritionSummary {
         val caveats = buildList {
             add("bunlar besin tablosu miktarlarıdır, doğrudan içerik gramajı değildir")
             if (overlapNote.isNotEmpty()) add(overlapNote)
+            if (compatible.any { it.id == NutrientId.SALT }) {
+                add("tuz değeri, eklenmiş tuzun gramajını tek başına kanıtlamaz")
+            }
             if (hasOtherBasis) add("farklı 100 g/100 ml tabanındaki değerler ölçeklenmedi")
         }.joinToString("; ")
         return "Besin tablosuna göre tam ${formatAmount(quantity.amount)} ${quantity.unit} pakette: ${totals.joinToString("; ")}. $caveats."

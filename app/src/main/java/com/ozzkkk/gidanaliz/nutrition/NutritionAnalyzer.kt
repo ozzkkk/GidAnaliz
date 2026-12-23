@@ -26,7 +26,7 @@ data class NutrientAssessment(
     val basis: NutrientBasis?,
     /** Approximate percentage of the adult reference intake for the same 100 g/ml. */
     val referenceIntakePercent: Int?,
-    /** Unrounded reference-intake share, used only to order visual comparisons consistently. */
+    /** Unrounded reference-intake share retained for transparent display calculations. */
     val referenceIntakePercentExact: Double? = null
 )
 

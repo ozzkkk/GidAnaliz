@@ -87,7 +87,7 @@
     }).join('');
   }
 
-  function formatLayerLabel(value) {
+  function formatIngredientLabel(value) {
     const label = String(value == null ? '' : value)
       .replace(/_/g, ' ')
       .replace(/`+/g, '')
@@ -98,48 +98,6 @@
     if (!label) return 'İçerik';
     const firstCharacter = label.slice(0, 1).toLocaleUpperCase('tr-TR');
     return firstCharacter + label.slice(1);
-  }
-
-  const PRODUCT_IMAGE_HOSTS = new Set(['images.openfoodfacts.org', 'static.openfoodfacts.org']);
-
-  function safeProductImageUrl(value) {
-    const raw = String(value == null ? '' : value).trim();
-    if (!raw) return null;
-    try {
-      const url = new URL(raw);
-      if (url.protocol !== 'https:'
-        || !PRODUCT_IMAGE_HOSTS.has(url.hostname.toLowerCase())
-        || url.username
-        || url.password
-        || url.port) return null;
-      return url.href;
-    } catch (_error) {
-      return null;
-    }
-  }
-
-  function selectProductPhotoUrls(product) {
-    const data = product && typeof product === 'object' ? product : {};
-    const selectedFront = data.selected_images && data.selected_images.front;
-    const candidates = [data.image_front_url];
-    const languageRank = (language) => ({ en: 0, tr: 1 }[String(language).toLowerCase()] ?? 2);
-
-    ['display', 'large', '400', 'small', 'thumb'].forEach((size) => {
-      const variants = selectedFront && selectedFront[size];
-      if (typeof variants === 'string') {
-        candidates.push(variants);
-      } else if (variants && typeof variants === 'object' && !Array.isArray(variants)) {
-        Object.keys(variants)
-          .sort((a, b) => languageRank(a) - languageRank(b) || a.localeCompare(b))
-          .forEach((language) => {
-            if (typeof variants[language] === 'string') candidates.push(variants[language]);
-          });
-      }
-    });
-    candidates.push(data.image_front_small_url, data.image_url);
-    return candidates
-      .map(safeProductImageUrl)
-      .filter((url, index, urls) => url && urls.indexOf(url) === index);
   }
 
   function ingredientPercent(entry) {
@@ -205,130 +163,62 @@
     });
   }
 
-  function buildIngredientLayerFallback(entries) {
+  function formatTextNumber(value) {
+    return new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(value);
+  }
+
+  function buildIngredientTextSummary(entries, labels, isManual) {
     const source = Array.isArray(entries) ? entries : [];
-    const unmeasured = source.filter((entry) => !ingredientPercent(entry)).slice().reverse();
-    const measured = source
-      .filter((entry) => ingredientPercent(entry))
-      .slice()
-      .sort((a, b) => ingredientPercent(a).value - ingredientPercent(b).value);
-    return unmeasured.concat(measured).map((ingredient) => {
-      const amount = ingredientPercent(ingredient);
+    const displayLabels = Array.isArray(labels) ? labels : [];
+    const rows = source.map((entry, index) => {
+      const amount = ingredientPercent(entry);
       return {
-        ingredient,
-        material: classifyMaterial(ingredient.name),
-        hasDeclaredPercent: amount != null && amount.source === 'declared',
-        hasEstimatedPercent: amount != null && amount.source === 'openfoodfacts-estimate',
-        hasReportedPercent: amount != null
+        name: formatIngredientLabel(displayLabels[index] || (entry && entry.name)),
+        percentage: amount ? amount.value : null,
+        source: amount ? amount.source : 'missing'
       };
     });
-  }
-
-  function ingredientLayerHeightFractions(layers) {
-    if (!layers || layers.length === 0) return [];
-    const measuredCount = layers.reduce((count, layer) => count + (layer.hasReportedPercent ? 1 : 0), 0);
-    const unmeasuredCount = layers.length - measuredCount;
-    const unmeasuredShare = unmeasuredCount === 0
-      ? 0
-      : measuredCount === 0
-        ? 1
-        : Math.min(0.06 + 0.06 * unmeasuredCount, 0.42);
-    const measuredShare = 1 - unmeasuredShare;
-    const reportedTotal = layers.reduce((sum, layer) => sum + (ingredientPercent(layer.ingredient)?.value || 0), 0);
-    return layers.map((layer) => {
-      const percent = ingredientPercent(layer.ingredient)?.value;
-      if (percent == null) return unmeasuredShare / unmeasuredCount;
-      if (reportedTotal > 0) return measuredShare * percent / reportedTotal;
-      return measuredShare / measuredCount;
-    });
-  }
-
-  function buildIngredientCompositionLayers(entries) {
-    const source = Array.isArray(entries) ? entries : [];
-    if (!source.length) return [];
-    const measured = source.filter((entry) => ingredientPercent(entry));
+    const declared = source.filter((entry) => ingredientPercent(entry)?.source === 'declared');
+    const estimated = source.filter((entry) => ingredientPercent(entry)?.source === 'openfoodfacts-estimate');
     const unmeasured = source.filter((entry) => !ingredientPercent(entry));
-    const quantifiedTotal = measured.reduce((sum, entry) => sum + ingredientPercent(entry).value, 0);
-    const hasEstimates = measured.some((entry) => ingredientPercent(entry).source === 'openfoodfacts-estimate');
-
-    if (!measured.length) {
-      return source.slice().reverse().map((ingredient) => ({
-        ingredient,
-        material: classifyMaterial(ingredient.name),
-        hasDeclaredPercent: false,
-        hasEstimatedPercent: false,
-        hasReportedPercent: false,
-        sharePercent: 100 / source.length,
-        isRemainder: false,
-        isIllustrative: true,
-        normalizedForDisplay: false,
-        groupedIngredientNames: []
-      }));
-    }
-
+    const quantifiedTotal = source.reduce((sum, entry) => sum + (ingredientPercent(entry)?.value || 0), 0);
+    const declaredTotal = declared.reduce((sum, entry) => sum + (ingredientPercent(entry)?.value || 0), 0);
     const inconsistent = quantifiedTotal > 100 || (quantifiedTotal >= 100 && unmeasured.length > 0);
-    if (inconsistent) {
-      const fallbackLayers = buildIngredientLayerFallback(source);
-      const fractions = ingredientLayerHeightFractions(fallbackLayers);
-      return fallbackLayers.map((layer, index) => ({
-        ...layer,
-        sharePercent: fractions[index] * 100,
-        isRemainder: false,
-        isIllustrative: true,
-        normalizedForDisplay: true,
-        groupedIngredientNames: []
-      }));
+    const origin = isManual ? 'Kullanıcı girişinde' : 'Kaynak metinde';
+    let note;
+
+    if (!declared.length && !estimated.length) {
+      note = `${origin} açıkça beyan edilmiş yüzde veya eşleşen Open Food Facts tahmini bulunmuyor; içerik oranları belirlenemiyor. Yüzdeler eşit dağıtılmadı.`;
+    } else if (inconsistent) {
+      const sources = estimated.length
+        ? `${origin} beyanları ve Open Food Facts tahminleri`
+        : `${origin} beyan edilen yüzdeler`;
+      const estimateCaveat = estimated.length
+        ? ' Open Food Facts tahminleri üretici tarafından doğrulanmış reçete değildir; besin tablosundan tekil içerik miktarı çıkarılmaz.'
+        : '';
+      note = `${sources} toplamı %${formatTextNumber(quantifiedTotal)} ile tutarlı değil. Her içerik için verilen değer olduğu gibi gösterilir; yüzdeler %100\'e normalize edilmedi.${estimateCaveat}`;
+    } else if (estimated.length) {
+      note = `Open Food Facts yüzdeleri tahmindir; üretici tarafından doğrulanmış reçete miktarı değildir. ${origin} açıkça beyan edilen yüzdeler önceliklidir; GıdAnaliz besin tablosundan tekil içerik miktarı çıkarmaz.`;
+      if (unmeasured.length) {
+        const names = rows.filter((row) => row.source === 'missing').map((row) => row.name).join(', ');
+        const remainder = Math.max(0, 100 - quantifiedTotal);
+        note += ` Yüzdesi bulunmayan içerikler (${names}) için tekil oran atanmadı; aritmetik kalan yaklaşık %${formatTextNumber(remainder)}\'dir ve katkı maddesi olduğu varsayılmaz.`;
+      } else if (quantifiedTotal < 100) {
+        note += ` Açıkça beyan edilen ve tahmin edilen yüzdeler toplamı yaklaşık %${formatTextNumber(quantifiedTotal)}; kalan pay kaynak verisinde tahmin edilmemiştir.`;
+      } else {
+        note += ' Mevcut yüzdeler reçete miktarını kanıtlamaz.';
+      }
+    } else if (unmeasured.length) {
+      const names = rows.filter((row) => row.source === 'missing').map((row) => row.name).join(', ');
+      const remainder = Math.max(0, 100 - declaredTotal);
+      note = `${origin} açıkça beyan edilen yüzdeler korunur. Yüzdesi belirtilmeyen içerikler (${names}) için tekil oran atanmadı; aritmetik kalan yaklaşık %${formatTextNumber(remainder)}\'dir. Kalan pay belirli bir içeriğe veya katkı maddesine bağlanmaz.`;
+    } else if (declaredTotal < 100) {
+      note = `${origin} açıkça beyan edilen yüzdeler toplamı %${formatTextNumber(declaredTotal)}. Kalan yaklaşık %${formatTextNumber(100 - declaredTotal)} “bildirilmeyen kısım”dır; belirli bir içeriğe veya katkı maddesine bağlanmaz.`;
+    } else {
+      note = `${origin} açıkça beyan edilen içerik yüzdeleri olduğu gibi gösterilir; belirtilmeyen miktarlar uydurulmaz.`;
     }
 
-    const layers = [];
-    const remainderPercent = Math.max(0, 100 - quantifiedTotal);
-    if (remainderPercent > 1e-8) {
-      const remainderName = unmeasured.length
-        ? 'Yüzdesi belirtilmeyen içerikler'
-        : hasEstimates ? 'Tahmin edilmeyen kısım' : 'Bildirilmeyen kısım';
-      layers.push({
-        ingredient: {
-          name: remainderName,
-          declaredPercent: null,
-          openFoodFactsPercentEstimate: null,
-          raw: '',
-          percentSuffix: '',
-          separatorAfter: ''
-        },
-        material: 'generic',
-        hasDeclaredPercent: false,
-        hasEstimatedPercent: false,
-        hasReportedPercent: false,
-        sharePercent: remainderPercent,
-        isRemainder: true,
-        isIllustrative: false,
-        normalizedForDisplay: false,
-        groupedIngredientNames: unmeasured.map((entry) => entry.name)
-      });
-    }
-    measured.slice().sort((a, b) => ingredientPercent(a).value - ingredientPercent(b).value).forEach((ingredient) => {
-      const amount = ingredientPercent(ingredient);
-      layers.push({
-        ingredient,
-        material: classifyMaterial(ingredient.name),
-        hasDeclaredPercent: amount.source === 'declared',
-        hasEstimatedPercent: amount.source === 'openfoodfacts-estimate',
-        hasReportedPercent: true,
-        sharePercent: amount.value,
-        isRemainder: false,
-        isIllustrative: false,
-        normalizedForDisplay: false,
-        groupedIngredientNames: []
-      });
-    });
-    return layers;
-  }
-
-  function ingredientCompositionHeightFractions(layers) {
-    const source = Array.isArray(layers) ? layers : [];
-    const total = source.reduce((sum, layer) => sum + Math.max(0, layer.sharePercent || 0), 0);
-    const scale = total > 100 ? 100 / total : 1;
-    return source.map((layer) => Math.max(0, layer.sharePercent || 0) * scale / 100);
+    return { rows, note, quantifiedTotal, declaredTotal, hasEstimates: estimated.length > 0, inconsistent };
   }
 
   function parseQuantityAmount(value, unit) {
@@ -374,59 +264,48 @@
     }));
   }
 
-  function buildNutritionLayers(items) {
-    if (!Array.isArray(items)) return [];
-    return items.map((item, index) => {
-      if (!item || typeof item !== 'object') return null;
-      const label = String(item.label || '').trim();
-      const amount = item.amount;
-      const referencePercent = item.referencePercent;
-      if (!label
-        || typeof amount !== 'number' || !Number.isFinite(amount) || amount < 0
-        || typeof referencePercent !== 'number' || !Number.isFinite(referencePercent) || referencePercent < 0) return null;
-      return {
-        ...item,
-        label,
-        amount,
-        referencePercent,
-        order: Number.isInteger(item.order) ? item.order : index
-      };
-    }).filter(Boolean).sort((a, b) =>
-      a.referencePercent - b.referencePercent
-      || a.order - b.order
-      || String(a.id || '').localeCompare(String(b.id || ''))
-    );
-  }
+  function buildDeclaredIngredientPackageSummary(entries, labels, quantity, isManual) {
+    const source = Array.isArray(entries) ? entries : [];
+    const displayLabels = Array.isArray(labels) ? labels : [];
+    const declaredIndices = source
+      .map((entry, index) => ingredientPercent(entry)?.source === 'declared' ? index : -1)
+      .filter((index) => index >= 0);
+    if (!declaredIndices.length) return '';
 
-  function nutritionLayerHeightFractions(layers) {
-    if (!Array.isArray(layers) || layers.length === 0) return [];
-    const count = layers.length;
-    const minimumFraction = Math.min(0.115, 0.8 / count);
-    const remainingFraction = 1 - minimumFraction * count;
-    const totalReferencePercent = layers.reduce((sum, layer) => sum + Math.max(0, layer.referencePercent || 0), 0);
-    return layers.map((layer) => minimumFraction + (totalReferencePercent > 0
-      ? remainingFraction * Math.max(0, layer.referencePercent || 0) / totalReferencePercent
-      : remainingFraction / count));
-  }
+    const declaredTotal = declaredIndices.reduce((sum, index) => sum + (ingredientPercent(source[index])?.value || 0), 0);
+    const parsedQuantity = parsePackageQuantity(quantity);
+    if (!parsedQuantity) {
+      return 'İçerik yüzdeleri tam paket miktarına çevrilmedi; net gramaj açık biçimde okunamadı.';
+    }
+    if (parsedQuantity.unit !== 'g') {
+      return 'İçerik yüzdeleri paketteki kütleye çevrilmedi; net miktar hacim olarak verilmiş ve yoğunluk bilgisi yok.';
+    }
+    if (declaredTotal > 100) {
+      return 'Beyan edilen içerik yüzdeleri toplamı %100\'ü aşıyor; tam paket gramajları hesaplanmadı.';
+    }
 
-  function classifyMaterial(name) {
-    const normalized = normalizeText(name);
-    const words = new Set(normalized.split(/[^a-z0-9]+/).filter(Boolean));
-    const has = (...tokens) => tokens.some((token) => token.includes(' ')
-      ? normalized.includes(token)
-      : words.has(token));
-    if (has('sugar', 'sucre', 'zucker', 'zucchero', 'azucar', 'acucar', 'sakkaroz', 'sucrose', 'glucose', 'glikoz', 'glucose syrup', 'fructose', 'fruktoz', 'dextrose', 'dekstroz', 'maltose', 'maltodextrin')) return 'sugar';
-    if (has('cocoa', 'cacao', 'kakao', 'chocolate', 'chocolat', 'schokolade', 'cioccolato', 'cikolata')) return 'cocoa';
-    if (has('salt', 'sel', 'salz', 'sale', 'sal', 'tuz', 'sodium chloride', 'sodyum klorur')) return 'salt';
-    if (has('milk', 'lait', 'milch', 'latte', 'leche', 'leite', 'sut', 'cream', 'creme', 'krema', 'yogurt', 'yoghurt', 'yaourt', 'joghurt', 'cheese', 'fromage', 'kase', 'peynir', 'butter', 'beurre', 'tereyagi', 'whey', 'serum')) return 'dairy';
-    if (has('oil', 'huile', 'ol', 'olio', 'aceite', 'oleo', 'yag', 'olive oil', 'zeytinyagi', 'sunflower', 'aycicek', 'coconut', 'hindistan cevizi', 'vegetable oil', 'bitkisel yag', 'rapeseed')) return 'oil';
-    if (has('honey', 'miel', 'honig', 'miele', 'bal', 'syrup', 'sirop', 'sirup', 'surup', 'molasses', 'melasse', 'pekmez')) return 'honey';
-    if (has('water', 'eau', 'wasser', 'acqua', 'agua', 'su')) return 'water';
-    if (has('yeast', 'dry yeast', 'active dry yeast', 'instant yeast', 'baker yeast', 'levure', 'hefe', 'maya')) return 'yeast';
-    if (has('flour', 'farine', 'mehl', 'farina', 'harina', 'farinha', 'un', 'unu', 'rye flour', 'wholegrain flour', 'whole grain flour', 'cavdar unu', 'bugday unu', 'starch', 'amidon', 'starke', 'fecule', 'nisasta', 'tapioca', 'manioc')) return 'flour';
-    if (has('rye', 'cavdar', 'rice', 'riz', 'reis', 'riso', 'arroz', 'pirinc', 'oat', 'oats', 'avoine', 'hafer', 'avena', 'yulaf', 'corn', 'mais', 'maize', 'misir', 'wheat', 'ble', 'weizen', 'trigo', 'bugday', 'barley', 'orge', 'gerste', 'cebada', 'arpa', 'grain', 'cereal', 'cereals', 'semolina', 'semoule', 'griess', 'irmik', 'quinoa', 'kinoa', 'sesame', 'sesam', 'susam')) return 'grain';
-    if (has('herb', 'herbs', 'spice', 'spices', 'epice', 'gewurz', 'baharat', 'parsley', 'persil', 'petersilie', 'maydanoz', 'basil', 'basilic', 'basilikum', 'feslegen', 'mint', 'menthe', 'minze', 'nane', 'thyme', 'thym', 'thymian', 'kekik')) return 'herb';
-    return 'generic';
+    const amounts = declaredIndices.map((index) => {
+      const amount = parsedQuantity.amount * (ingredientPercent(source[index])?.value || 0) / 100;
+      const name = formatIngredientLabel(displayLabels[index] || source[index].name);
+      return `${name} ≈ ${formatTextNumber(amount)} g`;
+    });
+    const hasEstimates = source.some((entry) => ingredientPercent(entry)?.source === 'openfoodfacts-estimate');
+    if (!hasEstimates && declaredTotal < 100) {
+      const unmeasuredNames = source
+        .map((entry, index) => !ingredientPercent(entry) ? formatIngredientLabel(displayLabels[index] || entry.name) : null)
+        .filter(Boolean);
+      const remainderLabel = unmeasuredNames.length
+        ? `Yüzdesi belirtilmeyen içerikler (${unmeasuredNames.join(', ')})`
+        : 'Bildirilmeyen kısım';
+      const remainderAmount = parsedQuantity.amount * (100 - declaredTotal) / 100;
+      amounts.push(`${remainderLabel} ≈ ${formatTextNumber(remainderAmount)} g`);
+    }
+
+    const caveat = hasEstimates
+      ? ' Open Food Facts tahminleri bu paket gramı hesabına dahil edilmedi.'
+      : ' Kalan miktar katkı maddesi varsayılmaz.';
+    const origin = isManual ? 'Kullanıcı girişinde' : 'Kaynak metinde';
+    return `${origin} açıkça beyan edilen yüzdelere göre tam ${formatTextNumber(parsedQuantity.amount)} g pakette: ${amounts.join('; ')}.${caveat}`;
   }
 
   const DICTIONARY = [
@@ -561,18 +440,11 @@
     attachOpenFoodFactsEstimates,
     ingredientPercent,
     formatTranslatedIngredients,
-    formatLayerLabel,
-    safeProductImageUrl,
-    selectProductPhotoUrls,
-    buildIngredientLayerFallback,
-    ingredientLayerHeightFractions,
-    buildIngredientCompositionLayers,
-    ingredientCompositionHeightFractions,
+    formatIngredientLabel,
+    buildIngredientTextSummary,
+    buildDeclaredIngredientPackageSummary,
     parsePackageQuantity,
     scaleNutrientsToPackage,
-    buildNutritionLayers,
-    nutritionLayerHeightFractions,
-    classifyMaterial,
     translateWithDictionary,
     detectSourceLanguage,
     languageCode,

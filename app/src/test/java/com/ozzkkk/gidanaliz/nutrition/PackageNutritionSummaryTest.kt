@@ -12,9 +12,10 @@ class PackageNutritionSummaryTest {
                 NutrientAssessment(NutrientId.FAT, 10.0, NutrientBasis.PER_100G, 14),
                 NutrientAssessment(NutrientId.SATURATED_FAT, 4.0, NutrientBasis.PER_100G, 20),
                 NutrientAssessment(NutrientId.CARBOHYDRATES, 20.0, NutrientBasis.PER_100G, 8),
-                NutrientAssessment(NutrientId.SUGARS, 12.0, NutrientBasis.PER_100G, 13)
+                NutrientAssessment(NutrientId.SUGARS, 12.0, NutrientBasis.PER_100G, 13),
+                NutrientAssessment(NutrientId.SALT, 0.6, NutrientBasis.PER_100G, 10)
             ),
-            reportedNutrientCount = 5,
+            reportedNutrientCount = 6,
             referenceNote = ""
         )
 
@@ -27,6 +28,7 @@ class PackageNutritionSummaryTest {
         assertTrue(summary.contains("doğrudan içerik gramajı değildir"))
         assertTrue(summary.contains("şekerler toplam karbonhidratın içindedir"))
         assertTrue(summary.contains("doymuş yağ toplam yağın içindedir"))
+        assertTrue(summary.contains("tuz değeri, eklenmiş tuzun gramajını tek başına kanıtlamaz"))
     }
 
     @Test

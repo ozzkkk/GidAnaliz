@@ -14,9 +14,9 @@
   <link rel="icon" type="image/svg+xml" href="./assets/gidanaliz-icon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/pwa-icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=15">
-  <script src="./core.js?v=15" defer></script>
-  <script src="./app.js?v=15" defer></script>
+  <link rel="stylesheet" href="./styles.css?v=16">
+  <script src="./core.js?v=16" defer></script>
+  <script src="./app.js?v=16" defer></script>
   <script src="./pwa.js" defer></script>
 </head>
 <body>
@@ -36,7 +36,7 @@
     <main>
       <section class="hero">
         <p class="eyebrow">GIDA ETİKETİ REHBERİ</p>
-        <h1>İçindekileri daha anlaşılır gör.</h1>
+        <h1>İçindekileri daha anlaşılır oku.</h1>
         <p>Barkodu ara; bulunan ürünün içindekilerini Türkçe görüntüle. Eşleşme yoksa ürünü yalnızca bu cihazda manuel kaydet.</p>
       </section>
 
@@ -137,44 +137,19 @@
           <p id="ingredients-text" class="ingredients-text"></p>
           <button id="toggle-original-button" class="text-button is-hidden" type="button">Kaynak metni göster</button>
           <p id="original-ingredients" class="ingredients-text source-text is-hidden"></p>
-          <div id="product-visuals" class="product-visuals is-hidden">
-            <div id="nutrition-package-component" class="package-component is-hidden">
-              <div class="package-heading"><div><h4 id="nutrition-package-title">Besin değerleri</h4><p id="nutrition-package-subtitle">Yetişkin referans payı en düşük olan besin üstte · dikey şeffaf cam kap şeması</p></div></div>
-              <div class="package-stage">
-                <canvas id="nutrition-package-canvas" width="346" height="517" role="img" aria-describedby="nutrition-package-accessible-description" aria-label="Besin değerlerinin dikey şeffaf cam kapta şematik gösterimi"></canvas>
-              </div>
-              <p id="nutrition-package-accessible-description" class="visually-hidden"></p>
-              <p id="nutrition-visual-note" class="package-note"></p>
-              <p id="nutrition-package-note" class="package-note"></p>
-            </div>
-            <div id="ingredient-package-component" class="package-component is-hidden">
-              <div class="package-heading"><div><h4 id="ingredient-package-title">İçerik dağılımı</h4><p id="ingredient-package-subtitle">Etiket beyanları ve Open Food Facts tahminleri · dikey şeffaf cam kap şeması</p></div></div>
-              <div class="package-stage">
-                <canvas id="ingredient-package-canvas" width="346" height="517" role="img" aria-describedby="ingredient-package-accessible-description" aria-label="İçerik dağılımının dikey şeffaf cam kapta şematik gösterimi"></canvas>
-              </div>
-              <p id="ingredient-package-accessible-description" class="visually-hidden"></p>
-              <p id="ingredient-visual-note" class="package-note"></p>
-              <p id="ingredient-quantity-note" class="package-note"></p>
-              <p id="ingredient-nutrition-note" class="package-note"></p>
-            </div>
-            <figure id="product-image-panel" class="product-image-panel is-hidden">
-              <div class="product-image-heading">
-                <h4>Ürün fotoğrafı</h4>
-                <p>Open Food Facts · ambalaj görseli</p>
-              </div>
-              <div class="product-image-stage">
-                <img id="product-image" class="product-image is-loading" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-                <p id="product-image-status" class="product-image-status" aria-live="polite"></p>
-              </div>
-              <figcaption class="product-image-credit">Open Food Facts’te kayıtlı ürün fotoğrafı</figcaption>
-            </figure>
-          </div>
+          <section id="ingredient-composition-section" class="ingredient-composition-section is-hidden" aria-labelledby="ingredient-composition-title">
+            <h4 id="ingredient-composition-title">İçerik yüzdeleri</h4>
+            <ul id="ingredient-composition-list" class="ingredient-composition-list"></ul>
+            <p id="ingredient-composition-note" class="summary-note"></p>
+            <p id="ingredient-quantity-note" class="summary-note"></p>
+          </section>
         </section>
 
         <section id="nutrition-section" class="nutrition-section is-hidden">
           <div class="section-title-row"><div><p class="eyebrow">BİLDİRİLEN DEĞERLER</p><h3>Besin değerleri</h3></div></div>
           <p class="field-help">Bildirilen değerler yetişkin referans alımlarıyla yaklaşık karşılaştırılır; eksik bilgi sıfır kabul edilmez.</p>
           <dl id="nutrition-list" class="nutrition-list"></dl>
+          <p id="nutrition-package-note" class="summary-note"></p>
         </section>
         <p id="allergen-note" class="allergen-note is-hidden"></p>
         <p id="manual-bottom-note" class="manual-bottom-note is-hidden"></p>

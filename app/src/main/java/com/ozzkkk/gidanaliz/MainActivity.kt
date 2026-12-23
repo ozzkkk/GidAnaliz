@@ -62,7 +62,9 @@ import com.ozzkkk.gidanaliz.data.local.GidAnalizDatabase
 import com.ozzkkk.gidanaliz.data.local.ManualProductInput
 import com.ozzkkk.gidanaliz.data.local.ScanHistoryWithProduct
 import com.ozzkkk.gidanaliz.data.local.toLookupResult
+import com.ozzkkk.gidanaliz.ingredients.IngredientCompositionText
 import com.ozzkkk.gidanaliz.nutrition.NutritionAnalyzer
+import com.ozzkkk.gidanaliz.nutrition.PackageNutritionText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.text.DecimalFormat
@@ -636,9 +638,11 @@ private fun ProductResultCard(
             },
             modifier = Modifier.padding(top = 10.dp)
         )
-        ProductVisualComparison(
-            product = product,
-            isUserEntered = result.status == ProductLookupStatus.MANUAL_FOUND
+        IngredientCompositionText(
+            ingredientsText = product.ingredientsText,
+            isUserEntered = result.status == ProductLookupStatus.MANUAL_FOUND,
+            packageQuantity = product.quantity,
+            ingredientEstimates = product.ingredients
         )
         product.allergens?.takeIf { it.isNotBlank() }?.let {
             Text("Alerjen bilgisi: $it", modifier = Modifier.padding(top = 8.dp))
@@ -689,6 +693,7 @@ private fun ProductResultCard(
             modifier = Modifier.padding(top = 8.dp),
             style = MaterialTheme.typography.bodySmall
         )
+        PackageNutritionText(analysis = nutrition, packageQuantity = product.quantity)
         Text(
             if (result.status == ProductLookupStatus.MANUAL_FOUND) {
                 "Not: Bu kayıt yalnızca bu cihazda saklanır; girilen bilgiler kaynağa göre doğrulanmamıştır."

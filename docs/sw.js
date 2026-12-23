@@ -1,7 +1,7 @@
 /* Cache the static application shell only. Product lookups and translations always use the network. */
 'use strict';
 
-const CACHE_NAME = 'gidanaliz-shell-v15';
+const CACHE_NAME = 'gidanaliz-shell-v16';
 const BASE_URL = new URL('./', self.location.href);
 const INDEX_URL = new URL('index.html', BASE_URL).href;
 const OFFLINE_URL = new URL('offline.html', BASE_URL).href;
@@ -9,16 +9,11 @@ const SHELL_FILES = [
   '',
   'index.html',
   'offline.html',
-  'styles.css?v=15',
-  'core.js?v=15',
-  'app.js?v=15',
+  'styles.css?v=16',
+  'core.js?v=16',
+  'app.js?v=16',
   'pwa.js',
   'manifest.webmanifest',
-  'assets/nutrition-crystal-texture.jpg',
-  'assets/nutrition-grain-texture.jpg',
-  'assets/nutrition-liquid-texture.jpg',
-  'assets/nutrition-sparkling-texture.jpg',
-  'assets/nutrition-cola-texture.jpg',
   'assets/gidanaliz-icon.svg',
   'assets/pwa-icon-192.png',
   'assets/pwa-icon-512.png',

@@ -94,7 +94,7 @@ interface OpenFoodFactsApi {
         @Path("barcode") barcode: String,
         @Query("product_type") productType: String = "all",
         @Query("fields") fields: String =
-            "code,product_name,brands,quantity,categories,categories_tags,product_type,ingredients_text,ingredients,allergens,image_front_url,image_front_small_url,image_url,selected_images,nutriments"
+            "code,product_name,brands,quantity,categories,categories_tags,product_type,ingredients_text,ingredients,allergens,nutriments"
     ): ProductApiResponse
 }
 

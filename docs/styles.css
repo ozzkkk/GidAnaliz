@@ -97,31 +97,13 @@ input[type="radio"], input[type="checkbox"] { accent-color:var(--green); }
 .translation-note { margin:9px 0 5px; color:var(--muted); font-size:11px; line-height:1.5; }
 .ingredients-text { margin:8px 0 4px; color:#29382e; font-size:14px; line-height:1.72; white-space:pre-wrap; }
 .source-text { margin:9px 0 4px; padding:10px 12px; border-left:3px solid #d6a34f; border-radius:0 10px 10px 0; background:#fff8ed; color:#6f5b39; font-size:12px; }
-.product-visuals { display:grid; grid-template-columns:1fr; align-items:stretch; gap:12px; margin-top:15px; }
-@media (min-width:700px) {
-  .product-visuals.has-photo.has-nutrition-package,
-  .product-visuals.has-photo.has-ingredient-package,
-  .product-visuals.has-nutrition-package.has-ingredient-package { grid-template-columns:repeat(2,minmax(0,1fr)); }
-}
-@media (min-width:1050px) {
-  .product-visuals.has-photo.has-nutrition-package.has-ingredient-package { grid-template-columns:repeat(3,minmax(0,1fr)); }
-}
-.product-image-panel { min-width:0; margin:0; padding:15px; border:1px solid #e5ece5; border-radius:16px; background:#f7faf7; }
-.product-image-heading { margin-bottom:8px; }
-.product-image-heading p { margin:4px 0 0; color:var(--muted); font-size:11px; }
-.product-image-stage { position:relative; width:min(100%, 290px); aspect-ratio:346 / 517; margin:6px auto 9px; overflow:hidden; border-radius:13px; background:#fff; }
-.product-image { position:absolute; inset:0; width:100%; height:100%; padding:12px; object-fit:contain; }
-.product-image.is-loading { opacity:0; }
-.product-image-status { position:absolute; inset:0; display:grid; place-items:center; margin:0; padding:14px; color:var(--muted); font-size:11px; line-height:1.5; text-align:center; }
-.product-image-credit { margin:9px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
-.package-component { margin-top:15px; padding:15px; border:1px solid #e5ece5; border-radius:16px; background:#f7faf7; }
-.product-visuals .package-component { margin-top:0; }
-.package-heading { align-items:center; margin-bottom:8px; }
-.package-heading p { margin:4px 0 0; color:var(--muted); font-size:11px; }
-.package-stage { position:relative; width:min(100%, 290px); aspect-ratio:346 / 517; margin:6px auto 9px; background:#fff; border-radius:13px; overflow:hidden; }
-.package-stage canvas { position:absolute; inset:0; width:100%; height:100%; }
-.visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
-.package-note { margin:9px 0 0; color:var(--muted); font-size:10px; line-height:1.5; }
+.ingredient-composition-section { margin-top:15px; padding-top:13px; border-top:1px solid var(--line); }
+.ingredient-composition-section h4 { margin:0; color:#34453a; font:750 15px/1.35 Manrope, sans-serif; }
+.ingredient-composition-list { display:grid; gap:0; margin:8px 0 0; padding:0; list-style:none; }
+.ingredient-composition-item { display:grid; grid-template-columns:minmax(0,1fr) minmax(125px,auto); align-items:start; gap:12px; padding:9px 0; border-bottom:1px solid #edf1ed; }
+.ingredient-composition-name { color:#29382e; font-size:13px; line-height:1.45; }
+.ingredient-composition-value { color:#5c6d60; font-size:11px; line-height:1.5; text-align:right; }
+.summary-note { margin:9px 0 0; color:var(--muted); font-size:11px; line-height:1.6; }
 .nutrition-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin:12px 0 0; }
 .nutrition-item { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border-radius:10px; background:#f5f8f5; }
 .nutrition-item dt { color:#5e6b61; font-size:11px; }
@@ -154,7 +136,6 @@ input[type="radio"], input[type="checkbox"] { accent-color:var(--green); }
   .lookup-row .button { width:100%; }
   .lookup-actions { align-items:flex-start; flex-direction:column; }
   .result-heading-row, .product-topline { align-items:flex-start; }
-  .product-visuals { grid-template-columns:1fr; }
   .status-pill { font-size:9px; padding:6px 8px; }
   .footer { flex-direction:column; gap:3px; }
 }
